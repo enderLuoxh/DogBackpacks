@@ -1,0 +1,26 @@
+[
+  {
+    "base": "minecraft:leather",
+    "item_model": "dogbackpacks:backpack/leather"
+  },
+  {
+    "base": "minecraft:copper_ingot",
+    "item_model": "dogbackpacks:backpack/copper"
+  },
+  {
+    "base": "minecraft:iron_ingot",
+    "item_model": "dogbackpacks:backpack/iron"
+  },
+  {
+    "base": "minecraft:gold_ingot",
+    "item_model": "dogbackpacks:backpack/gold"
+  },
+  {
+    "base": "minecraft:diamond",
+    "item_model": "dogbackpacks:backpack/diamond"
+  },
+  {
+    "base": "minecraft:netherite_ingot",
+    "item_model": "dogbackpacks:backpack/netherite"
+  }
+]

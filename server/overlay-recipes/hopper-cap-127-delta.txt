@@ -1,0 +1,6 @@
+
+InputObject                   SideIndicator
+-----------                   -------------
+        37: bipush        99… =>
+        37: bipush        64… <=
+

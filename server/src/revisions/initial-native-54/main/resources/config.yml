@@ -1,0 +1,69 @@
+# Offline candidate only. Never enable before isolated client acceptance.
+wearable:
+  enabled: false
+  collect-models: false
+  use-models: false
+  show-on-back: false
+
+# Legacy key kept for configuration compatibility; the player menu always charges the native recipe cost.
+upgrade-materials:
+  copper: []
+  iron: []
+  gold: []
+  diamond: []
+  netherite: []
+
+# Carried modules require exact permission and a sole verified protection provider.
+# Empty worlds or no/multiple providers means NO magnet or pickup routing.
+# The world names are an extra allowlist, never a claim or permission proof.
+carried-modules:
+  installation: false
+  allowed-worlds: []
+carried-magnet:
+  enabled: false
+
+# The six-tier landed/hopper model is packaged, but its route is refused: this
+# build has no verified durable world authority, authenticated placement index,
+# recoverable takeover fence, or claim/permission provider. Setting the switch
+# below to true only logs the refusal and does not register a hopper listener.
+landing:
+  enabled: false
+
+# Playback continues in 36 storage slots or offhand. Reopen to stop.
+portable-disc:
+  enabled: true
+
+# Requires explicit activation, permission, allowed worlds, protection and an
+# enabled pickup module. Lowest eligible inventory index wins. Vanilla first.
+native-pickup:
+  enabled: false
+# Optional native pickup pilot, not a magnet or hopper authority.
+# Require a verified personal claim and installed, enabled Residence and DogWarzone.
+carried-protection:
+  owned-residence-pickup: false
+
+# Cosmetic backpack menus only. Use with the matching Java / CE Bedrock GUI resources.
+# Unknown layouts or a missing Java pack fall back to vanilla. Disable for unpaired clients.
+ui-overlay:
+  enabled: true
+  bedrock: true
+
+# Hide one's own first AND third person backpack; other players still see it. Disabled by default.
+armor-fusion:
+  hide-own-model: false
+
+# Pilot only: exact named local world and actor. Never enable at the same time as normal.
+expanded46:
+  enabled: false
+  collect: false # pilot-only, authenticated owned direct drop; never anonymous
+  normal:
+    collect: false # direct owner drops only, independent of pilot
+    enabled: false
+    world-uuids: [] # exact loaded Residence/Warzone-proofed worlds; no wildcard
+
+native-stock-27-pilot-world-uuid: ''
+native-stock-27-pilot-player-uuid: ''
+
+# Local visual candidate. Enable only with the prebuilt pair.
+ground-shell48:
+  enabled: false

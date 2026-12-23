@@ -1,0 +1,31 @@
+{
+  "game": {
+    "sha1": "191771837687b766537a8c4607cb6fad79c533a1",
+    "size": 38113398,
+    "url": "https://piston-data.mojang.com/v1/objects/191771837687b766537a8c4607cb6fad79c533a1/client.jar"
+  },
+  "api": {
+    "id": "Xsmcjuhk",
+    "version": "0.144.4+26.1",
+    "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/Xsmcjuhk/fabric-api-0.144.4%2B26.1.jar",
+    "hash": "bc3e9f2ccb62ff9c258124dc1cbf30623777a299d788fdd6c1f254c8921edc2376a2a33c374fd7cd775c206632fba25098a7abb68103ca49c44af2ade1eb81da"
+  },
+  "printers": [
+    {
+      "id": "clpyvKQr",
+      "title": "Litematica Printer 26.1.1-3.2.2",
+      "version": "3.2.2",
+      "date": "2026-04-03T04:29:49.615633Z",
+      "url": "https://cdn.modrinth.com/data/3llatzyE/versions/clpyvKQr/litematica-printer-26.1.1-3.2.2.jar",
+      "hash": "883ab4d362d9c92466fddc0b36f78ab252ccd6056578decb185e239eca8a9cd144ed4250991b94a6663ee181dc740fc83cc69573e3ba3d0a9cac4a7a3989e422"
+    },
+    {
+      "id": "3lN1VDiY",
+      "title": "Litematica Printer 26.1-3.2.2",
+      "version": "3.2.2",
+      "date": "2026-03-29T16:06:51.937558Z",
+      "url": "https://cdn.modrinth.com/data/3llatzyE/versions/3lN1VDiY/litematica-printer-26.1-3.2.2.jar",
+      "hash": "0378e4778cebd1c2797acd9e440343b7508e95251b755cf6554837ead48a326c5b6a006ce13b6cedad0c6046ec6a8ae5d475d0c14ce433b768b9ed35816fdf26"
+    }
+  ]
+}

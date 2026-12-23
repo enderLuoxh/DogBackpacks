@@ -1,0 +1,417 @@
+{
+  "dateUTC": "2026-12-23",
+  "release": "0.2.2-audit-candidate",
+  "runtimeVerified": false,
+  "server": {
+    "status": "offline-layer",
+    "baselineSha256": "81008A6DC8ABD874F70E8E919582EC5B9A8DD2AC1C490E3D3739A00F395D7A27",
+    "sha256": "9F368E09D31BF77101F52E0A5FE9589B65EF655F81A3D94BBE34DAD34877EC9B",
+    "defaultEnabled": false,
+    "path": "dist/server/DogBackpacks-125-PRINTER-AUDIT-V3-OFFLINE.jar",
+    "offlineAssertions": 193,
+    "verifiedBridgeEntryCount": 6,
+    "changedEntries": [
+      "cn/bigblackdog/backpacks/integration/PrinterMaterialBridge$Pick.class",
+      "cn/bigblackdog/backpacks/integration/PrinterMaterialBridge$Request.class",
+      "cn/bigblackdog/backpacks/integration/PrinterMaterialBridge$RequestWindow.class",
+      "cn/bigblackdog/backpacks/integration/PrinterMaterialBridge$Result.class",
+      "cn/bigblackdog/backpacks/integration/PrinterMaterialBridge$Source.class",
+      "cn/bigblackdog/backpacks/integration/PrinterMaterialBridge.class"
+    ],
+    "inbound": [
+      "dogbackpacks:material_v2",
+      "dogbackpacks:material_v3"
+    ],
+    "outbound": "dogbackpacks:material_result_v3"
+  },
+  "legacyQuarantine": {
+    "fork": "sakura",
+    "minecraft": "26.3",
+    "version": "0.2.1",
+    "distributable": false,
+    "reason": "Historical artifact SHA mismatch; 0.2.2 rebuild does not bless earlier files."
+  },
+  "clients": [
+    {
+      "printer": "sakura",
+      "minecraft": "26.1",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/sakura/DogBackpacks-Printer-Companion-0.2.2-mc26.1-sakura.jar",
+      "sha256": "39AC5B625A17954FF3ECEA866E1CD1FBCC75AAD534F0F1E4E28A1A53D34DA05F",
+      "checkedApi": "0.144.4+26.1",
+      "compiledAgainst": [
+        {
+          "id": "clpyvKQr",
+          "version": "3.2.2",
+          "publishedUTC": "2026-04-03T04:29:49.615633Z",
+          "hash": "883ab4d362d9c92466fddc0b36f78ab252ccd6056578decb185e239eca8a9cd144ed4250991b94a6663ee181dc740fc83cc69573e3ba3d0a9cac4a7a3989e422"
+        },
+        {
+          "id": "3lN1VDiY",
+          "version": "3.2.2",
+          "publishedUTC": "2026-03-29T16:06:51.937558Z",
+          "hash": "0378e4778cebd1c2797acd9e440343b7508e95251b755cf6554837ead48a326c5b6a006ce13b6cedad0c6046ec6a8ae5d475d0c14ce433b768b9ed35816fdf26"
+        }
+      ]
+    },
+    {
+      "printer": "sakura",
+      "minecraft": "26.1.1",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/sakura/DogBackpacks-Printer-Companion-0.2.2-mc26.1.1-sakura.jar",
+      "sha256": "C01D5B3728E41DEEEFDADDC46258A89C3D5AAB9793088AF5621E2FBD1CD94D13",
+      "checkedApi": "0.145.4+26.1.1",
+      "compiledAgainst": [
+        {
+          "id": "clpyvKQr",
+          "version": "3.2.2",
+          "publishedUTC": "2026-04-03T04:29:49.615633Z",
+          "hash": "883ab4d362d9c92466fddc0b36f78ab252ccd6056578decb185e239eca8a9cd144ed4250991b94a6663ee181dc740fc83cc69573e3ba3d0a9cac4a7a3989e422"
+        }
+      ]
+    },
+    {
+      "printer": "sakura",
+      "minecraft": "26.1.2",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/sakura/DogBackpacks-Printer-Companion-0.2.2-mc26.1.2-sakura.jar",
+      "sha256": "E1BF3F4CD8C9C251BC763D2B2B44427B2C203E203695B2150D5C184665B9145C",
+      "checkedApi": "0.155.5+26.1.2",
+      "compiledAgainst": [
+        {
+          "id": "clpyvKQr",
+          "version": "3.2.2",
+          "publishedUTC": "2026-04-03T04:29:49.615633Z",
+          "hash": "883ab4d362d9c92466fddc0b36f78ab252ccd6056578decb185e239eca8a9cd144ed4250991b94a6663ee181dc740fc83cc69573e3ba3d0a9cac4a7a3989e422"
+        }
+      ]
+    },
+    {
+      "printer": "sakura",
+      "minecraft": "26.2",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/sakura/DogBackpacks-Printer-Companion-0.2.2-mc26.2-sakura.jar",
+      "sha256": "2BE8DF4CD79BF3ACB58E2773E732498E7F4195A7BE9A066741127B98821C6A7F",
+      "checkedApi": "0.161.2+26.2",
+      "compiledAgainst": [
+        {
+          "id": "7l7ihnI0",
+          "version": "3.2.2",
+          "publishedUTC": "2026-06-17T04:26:08.013117Z",
+          "hash": "87d9f327ea0a20e16c1852a32a5aa4a588719f94c1fd7f31e10c1aa7fb49237e9099f3b2802141e705809479e69d6d1915ea30fa2839be846e2bc775fd29b3b6"
+        }
+      ]
+    },
+    {
+      "printer": "sakura",
+      "minecraft": "26.3",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/sakura/DogBackpacks-Printer-Companion-0.2.2-mc26.3-sakura.jar",
+      "sha256": "3FD76917C31764D2869D0C986366506052A7BF6B569C81A598757BD93F954378",
+      "checkedApi": "0.170.0+26.3",
+      "compiledAgainst": [
+        {
+          "id": "gnQ8CGTG",
+          "version": "3.2.3",
+          "publishedUTC": "2026-09-27T21:47:56.519796Z",
+          "hash": "cb93b7164e1229df4b0d262f984354a4c956a41967c6a0327318f5634dd9ed31e643320fa3e993e1d42cfac1d0e091a9fa7eb2f5842f7b7bf399f719a65795ba"
+        },
+        {
+          "id": "puygNuXW",
+          "version": "3.2.2",
+          "publishedUTC": "2026-09-22T01:46:37.771586Z",
+          "hash": "f916250afdff5c87eabdeecce2de533be1bad731f7e9db9c511b6987c4fc1976242e2fe62a9ac45eb0a98e12390d5b8f0106e764845ad19f5dd9089351411e88"
+        }
+      ]
+    },
+    {
+      "printer": "sakura",
+      "minecraft": "26.4",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/sakura/DogBackpacks-Printer-Companion-0.2.2-mc26.4-sakura.jar",
+      "sha256": "EAE55A305AE0800AAC95AD8131E534E6416EE76467779EAAB6614EE15A44704B",
+      "checkedApi": "0.169.4+26.4",
+      "compiledAgainst": [
+        {
+          "id": "vbH80yTd",
+          "version": "3.2.3",
+          "publishedUTC": "2026-12-10T04:57:55.237298Z",
+          "hash": "9488dd97d640046553af60b82d557558f6135ad7e323156c4288e3d08139b0bcb99dc7727bd1c7d44e260f26f9023e953cc3ac04d713bd08b28b795054957f9f"
+        },
+        {
+          "id": "hTDboJIa",
+          "version": "3.2.3",
+          "publishedUTC": "2026-12-18T00:58:27.273932Z",
+          "hash": "ec0a5d97773f33221d0c7b3c2f541a2ae51ceff3692f524927b877880c76c3c1b49e638edd2edba01597fd81ee0b48e436c070296337708d2b29f6c62c2b5dbe"
+        }
+      ]
+    },
+    {
+      "printer": "sakura",
+      "minecraft": "26.4.1",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/sakura/DogBackpacks-Printer-Companion-0.2.2-mc26.4.1-sakura.jar",
+      "sha256": "4DA9A673768A8E195BE4741DEC363EB362C78FDC26B9FBEB8FA45BB26C5FA741",
+      "checkedApi": "0.170.1+26.4.1",
+      "compiledAgainst": [
+        {
+          "id": "hTDboJIa",
+          "version": "3.2.3",
+          "publishedUTC": "2026-12-18T00:58:27.273932Z",
+          "hash": "ec0a5d97773f33221d0c7b3c2f541a2ae51ceff3692f524927b877880c76c3c1b49e638edd2edba01597fd81ee0b48e436c070296337708d2b29f6c62c2b5dbe"
+        }
+      ]
+    },
+    {
+      "printer": "fourth",
+      "minecraft": "26.1",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/fourth/DogBackpacks-Printer-Companion-0.2.2-mc26.1-fourth.jar",
+      "sha256": "977872630672223592E7B8B93079C25FC0956E55C31B1793406BA1AD0CC931DD",
+      "checkedApi": "0.144.4+26.1",
+      "compiledAgainst": [
+        {
+          "id": "WqseV7wg",
+          "version": "1.2.0+26.1.2",
+          "publishedUTC": "2026-12-15T11:39:19.639163Z",
+          "hash": "7520da566acc009f4643a86b55426c26d3f451f31a466aa29892ab5b8681cbf291c32b09d8f0cd07969e20d88355475d5a4293592bc504cc3aaa9d218d8ba09c"
+        }
+      ]
+    },
+    {
+      "printer": "fourth",
+      "minecraft": "26.1.1",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/fourth/DogBackpacks-Printer-Companion-0.2.2-mc26.1.1-fourth.jar",
+      "sha256": "8A752397FDA57FCADAEC6A89BF09D16802C8B84E542EE054B767612296FF69FC",
+      "checkedApi": "0.145.4+26.1.1",
+      "compiledAgainst": [
+        {
+          "id": "WqseV7wg",
+          "version": "1.2.0+26.1.2",
+          "publishedUTC": "2026-12-15T11:39:19.639163Z",
+          "hash": "7520da566acc009f4643a86b55426c26d3f451f31a466aa29892ab5b8681cbf291c32b09d8f0cd07969e20d88355475d5a4293592bc504cc3aaa9d218d8ba09c"
+        }
+      ]
+    },
+    {
+      "printer": "fourth",
+      "minecraft": "26.1.2",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/fourth/DogBackpacks-Printer-Companion-0.2.2-mc26.1.2-fourth.jar",
+      "sha256": "B8F0DFA8242B6B5F32F35DD3C59109F3DADD69C24529ACD878C864F7E239E634",
+      "checkedApi": "0.155.5+26.1.2",
+      "compiledAgainst": [
+        {
+          "id": "WqseV7wg",
+          "version": "1.2.0+26.1.2",
+          "publishedUTC": "2026-12-15T11:39:19.639163Z",
+          "hash": "7520da566acc009f4643a86b55426c26d3f451f31a466aa29892ab5b8681cbf291c32b09d8f0cd07969e20d88355475d5a4293592bc504cc3aaa9d218d8ba09c"
+        }
+      ]
+    },
+    {
+      "printer": "fourth",
+      "minecraft": "26.2",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/fourth/DogBackpacks-Printer-Companion-0.2.2-mc26.2-fourth.jar",
+      "sha256": "B9EC085537A797485BA2CD3627A56DAFA5BC30D656F1A0831B4BBDBE69521E5E",
+      "checkedApi": "0.161.2+26.2",
+      "compiledAgainst": [
+        {
+          "id": "gky3pKDF",
+          "version": "1.2.0+26.2",
+          "publishedUTC": "2026-12-15T11:39:37.8333Z",
+          "hash": "bd35935f5bca58a4be3e1b9ea416abf09490e6ee3274cb9bc2c05b11593690e4e83047a39c7ed6ef85ed238810f1602e7a06735fb124f6ae22268d904bf6ac8a"
+        }
+      ]
+    },
+    {
+      "printer": "fourth",
+      "minecraft": "26.3",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/fourth/DogBackpacks-Printer-Companion-0.2.2-mc26.3-fourth.jar",
+      "sha256": "87A2480D11A99A4D77F5A031400F571D5436BFDC7D21D06AEF4798BC41038DC6",
+      "checkedApi": "0.170.0+26.3",
+      "compiledAgainst": [
+        {
+          "id": "FmL7Xd14",
+          "version": "1.2.0+26.3",
+          "publishedUTC": "2026-12-15T11:39:49.251561Z",
+          "hash": "d8c14fda6664c6f25ea49814a0313362367def8f166d1af7d244186afefb28d7d5e79ee48804fb11e474acbae84e4c36e77fefccc822bd0c326a10477d9096a2"
+        }
+      ]
+    },
+    {
+      "printer": "fourth",
+      "minecraft": "26.4",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/fourth/DogBackpacks-Printer-Companion-0.2.2-mc26.4-fourth.jar",
+      "sha256": "25525C1FF3BFB6AD552716E99331CA48F9A46637E90BF7427A41F92835028FCD",
+      "checkedApi": "0.169.4+26.4",
+      "compiledAgainst": [
+        {
+          "id": "SXDpJYUm",
+          "version": "1.2.0+26.4",
+          "publishedUTC": "2026-12-15T11:40:01.423993Z",
+          "hash": "a0762b05a395153497745ac8255d873679624c5a21bfdfb2fe1e4695ab8b1323decf679136aef6e00c0b1d8403e265d458a7b5f46a39bde359c3852be034a63e"
+        },
+        {
+          "id": "a7SqUMSb",
+          "version": "1.2.0+26.4.1",
+          "publishedUTC": "2026-12-22T18:57:48.451116Z",
+          "hash": "875381ac0987e5cf462dc1574455deb1e9e91fed083583e98b9fbd64b9f4755d7f0baec022e642606e82da2acf679377ca3989d3d23da357ea6094c729bf9a51"
+        }
+      ]
+    },
+    {
+      "printer": "fourth",
+      "minecraft": "26.4.1",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/fourth/DogBackpacks-Printer-Companion-0.2.2-mc26.4.1-fourth.jar",
+      "sha256": "448A01DABF7006910D1B7A37A43A54805ECDEE9AD2E4D46FE13E91C41927953A",
+      "checkedApi": "0.170.1+26.4.1",
+      "compiledAgainst": [
+        {
+          "id": "a7SqUMSb",
+          "version": "1.2.0+26.4.1",
+          "publishedUTC": "2026-12-22T18:57:48.451116Z",
+          "hash": "875381ac0987e5cf462dc1574455deb1e9e91fed083583e98b9fbd64b9f4755d7f0baec022e642606e82da2acf679377ca3989d3d23da357ea6094c729bf9a51"
+        }
+      ]
+    },
+    {
+      "printer": "k1nse",
+      "minecraft": "26.1",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/k1nse/DogBackpacks-Printer-Companion-0.2.2-mc26.1-k1nse.jar",
+      "sha256": "C01543F9828EFFA9BB186BA7D733487DF85675644F1B13D0060E1E39958BC257",
+      "checkedApi": "0.144.4+26.1",
+      "compiledAgainst": [
+        {
+          "id": "26.1.2",
+          "version": "1.1.0+261220",
+          "publishedUTC": "2026-12-19T18:59:53Z",
+          "hash": "cf5c848c22849c0afdc20dfde0afa1aeaeb0bd77c5fcc847e1676c8d781bc789"
+        }
+      ]
+    },
+    {
+      "printer": "k1nse",
+      "minecraft": "26.1.1",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/k1nse/DogBackpacks-Printer-Companion-0.2.2-mc26.1.1-k1nse.jar",
+      "sha256": "E23ACC18C2FBDCAA1F24CCD7B41E3AE5EBB824F6B29626DF0A1CA0EA34762C48",
+      "checkedApi": "0.145.4+26.1.1",
+      "compiledAgainst": [
+        {
+          "id": "26.1.2",
+          "version": "1.1.0+261220",
+          "publishedUTC": "2026-12-19T18:59:53Z",
+          "hash": "cf5c848c22849c0afdc20dfde0afa1aeaeb0bd77c5fcc847e1676c8d781bc789"
+        }
+      ]
+    },
+    {
+      "printer": "k1nse",
+      "minecraft": "26.1.2",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/k1nse/DogBackpacks-Printer-Companion-0.2.2-mc26.1.2-k1nse.jar",
+      "sha256": "C2B39B858FCF6F56662D235C6D2AF737CAEC866633D4DFB57E8CE5C992C17550",
+      "checkedApi": "0.155.5+26.1.2",
+      "compiledAgainst": [
+        {
+          "id": "26.1.2",
+          "version": "1.1.0+261220",
+          "publishedUTC": "2026-12-19T18:59:53Z",
+          "hash": "cf5c848c22849c0afdc20dfde0afa1aeaeb0bd77c5fcc847e1676c8d781bc789"
+        }
+      ]
+    },
+    {
+      "printer": "k1nse",
+      "minecraft": "26.2",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/k1nse/DogBackpacks-Printer-Companion-0.2.2-mc26.2-k1nse.jar",
+      "sha256": "A358AB5AD1417931088ACFB516DE84FC55D163B2B881B699C06F8A6E9D946A70",
+      "checkedApi": "0.161.2+26.2",
+      "compiledAgainst": [
+        {
+          "id": "26.2",
+          "version": "1.1.0+261220",
+          "publishedUTC": "2026-12-19T18:59:53Z",
+          "hash": "cf5c848c22849c0afdc20dfde0afa1aeaeb0bd77c5fcc847e1676c8d781bc789"
+        }
+      ]
+    },
+    {
+      "printer": "k1nse",
+      "minecraft": "26.3",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/k1nse/DogBackpacks-Printer-Companion-0.2.2-mc26.3-k1nse.jar",
+      "sha256": "9EFB9C6A53586D0E683CBE52DC24ADDFE343B830B3F8AF70D0C2574CEB3F97B7",
+      "checkedApi": "0.170.0+26.3",
+      "compiledAgainst": [
+        {
+          "id": "26.3",
+          "version": "1.1.0+261220",
+          "publishedUTC": "2026-12-19T18:59:53Z",
+          "hash": "cf5c848c22849c0afdc20dfde0afa1aeaeb0bd77c5fcc847e1676c8d781bc789"
+        }
+      ]
+    },
+    {
+      "printer": "john",
+      "minecraft": "26.1.2",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/john/DogBackpacks-Printer-Companion-0.2.2-mc26.1.2-john.jar",
+      "sha256": "A1DBC0016493CBBE60330C7D2A8F9BB206CBCB0D00ADFA9AA02FE1C8387D3DFF",
+      "checkedApi": "0.155.5+26.1.2",
+      "compiledAgainst": [
+        {
+          "id": "26.1.2",
+          "version": "0.9.2",
+          "publishedUTC": "2026-10-20T13:46:06Z",
+          "hash": "e81256ebc0231b2863730c5e3263d2d8857d45bc3920d22682c75a51e8d5a7d4"
+        }
+      ]
+    },
+    {
+      "printer": "john",
+      "minecraft": "26.3",
+      "status": "offline-compiled",
+      "runtimeVerified": false,
+      "path": "dist/john/DogBackpacks-Printer-Companion-0.2.2-mc26.3-john.jar",
+      "sha256": "3ABC2FFE86E2D7311F2F3C3D7BA1C340714741C8B9F213656A58D8EA77943A71",
+      "checkedApi": "0.170.0+26.3",
+      "compiledAgainst": [
+        {
+          "id": "26.3",
+          "version": "0.9.2",
+          "publishedUTC": "2026-10-20T13:46:06Z",
+          "hash": "6a3d427a502ae2c7e5ddb56c08613876167939d01276ea0246b2bbfc151fffd1"
+        }
+      ]
+    }
+  ]
+}

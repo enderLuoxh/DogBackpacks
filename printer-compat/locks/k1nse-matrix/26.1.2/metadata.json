@@ -1,0 +1,23 @@
+{
+  "game": {
+    "sha1": "4e618f09a0c649dde3fdf829df443ce0b8831e65",
+    "size": 38113927,
+    "url": "https://piston-data.mojang.com/v1/objects/4e618f09a0c649dde3fdf829df443ce0b8831e65/client.jar"
+  },
+  "api": {
+    "id": "eWibLX0f",
+    "version": "0.155.5+26.1.2",
+    "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/eWibLX0f/fabric-api-0.155.5%2B26.1.2.jar",
+    "hash": "297dca1f8aa84856cf828704da4507c538d2d81242b28ccac75729de72a4fcbd0bde724e8909d4fb95b47311a17fa391d1e81112594af25bfa1093801c78a6ff"
+  },
+  "printers": [
+    {
+      "id": "26.1.2",
+      "title": "K1nse ZzYoK 1.1.0+261220",
+      "version": "1.1.0+261220",
+      "date": "2026-12-19T18:59:53Z",
+      "url": "https://github.com/K1nse-91/litematica-Printer/releases/download/v1.1.0%2B261220/litematica-printer-26.1-26.3-ZzYoK-1.1.0%2B261220.jar",
+      "hash": "cf5c848c22849c0afdc20dfde0afa1aeaeb0bd77c5fcc847e1676c8d781bc789"
+    }
+  ]
+}

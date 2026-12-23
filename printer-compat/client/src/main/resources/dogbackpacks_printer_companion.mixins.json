@@ -1,0 +1,7 @@
+{
+ "required":true,
+ "package":"work.jzrxh.dogbackpacks.printer.mixin",
+ "compatibilityLevel":"JAVA_25",
+ "client":["MaterialLookup"],
+ "injectors":{"defaultRequire":1}
+}

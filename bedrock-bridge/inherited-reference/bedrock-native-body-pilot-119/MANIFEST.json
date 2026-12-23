@@ -1,0 +1,65 @@
+{
+  "role": "Local test pilot only; production unchanged; default off",
+  "required": [
+    "-Ddogbackpacks.wear114.identity=true",
+    "-Ddogbackpacks.wear118.body=true",
+    "-Ddogbackpacks.wear118.viewer=<exact authenticated local Geyser Java UUID>"
+  ],
+  "mustRemove": [
+    "-Ddogbackpacks.wear115.ingress=true",
+    "-Ddogbackpacks.wear113.viewer=...",
+    "-Ddogbackpacks.wearStream112Offline=true",
+    "-Ddogbackpacks.wear113.offline=true"
+  ],
+  "scope": "Self third person only, six genuine ordinary undyed backpacks; observers, dyed ordinary, all fused, Java and item state unchanged",
+  "pair": {
+    "nestedPackUuid": "c94d1eb9-d08d-303a-9758-95f5ee52319d",
+    "nativePackVersion": "[1,0,0]",
+    "mcpack": "344dccacd15259d13cf37b54d008402b5613ff321494198ca450a34e7abd12cc",
+    "cedata": "bd6a471b03513c3034c188ab8eb8a56e6dcc78f77bea810659a16c74cedcffa9",
+    "java": "9128415452895EF86237DD9C87BD351D1A858E35C3AB366AC5CC29AFE13E4734",
+    "baseRollbackCEDATA": "07635F6C11CC8A06BD80F3FDDFED69DCF5E39DABA6F8D9C907689530B877B12C"
+  },
+  "files": [
+    {
+      "liveFile": "DogBackpacks-0.3.0-integration.66-combined-OFFLINE.jar",
+      "priorFile": "DogBackpacks-115-LOCAL-PILOT.jar",
+      "priorSHA256": "CA348C4A67C3D3E399E79AD288BB3ABCAB172D76146285EA11BE31B80AF48C66",
+      "pilotFile": "DogBackpacks-119-LOCAL-PILOT.jar",
+      "pilotSHA256": "39AFFC24827EFFDA338D5E0976AECA34E583FC8565CD3C4951E60D451D369610",
+      "entries": [
+        "cn/bigblackdog/backpacks/integration/MountedBackProjection.class",
+        "cn/bigblackdog/backpacks/integration/MountedBackProjection$View.class",
+        "cn/bigblackdog/backpacks/integration/OriginalGroundEntry57.class",
+        "cn/bigblackdog/backpacks/integration/PaperWearIdentity114.class",
+        "cn/bigblackdog/backpacks/integration/PaperWearIdentity114$Ticket.class"
+      ]
+    },
+    {
+      "liveFile": "[基岩互通]Geyser-Spigot.jar",
+      "priorFile": "Geyser-Spigot-115-LOCAL-PILOT.jar",
+      "priorSHA256": "7EBF7C35068C6404A29DACD3836540C86D8ED70C5AE3C3DB6E73060D4E6850C4",
+      "pilotFile": "Geyser-Spigot-119-LOCAL-PILOT.jar",
+      "pilotSHA256": "B74DE057487D2530FFBF9CA9D3B088EC88FF74A2FD8269E7E67F3E7F5885CC19",
+      "entries": [
+        "org/geysermc/geyser/entity/type/Entity.class",
+        "org/geysermc/geyser/network/bedrock/UpstreamPacketHandler.class",
+        "org/geysermc/geyser/session/GeyserSession.class",
+        "org/geysermc/geyser/session/WearBody118.class",
+        "org/geysermc/geyser/session/WearBody118$Quiet.class",
+        "org/geysermc/geyser/session/WearIdentity114.class",
+        "org/geysermc/geyser/session/WearIdentity114$Identity.class"
+      ]
+    },
+    {
+      "liveFile": "[自定义内容互通]craft-engine-geyser-extension-26.11.jar",
+      "priorFile": "craft-engine-geyser-extension-115-LOCAL-PILOT.jar",
+      "priorSHA256": "48315947BB9147130C7B8494C3255580B93A81FAA62B2E21CDA32859CAA70AAF",
+      "pilotFile": "craft-engine-geyser-extension-119-LOCAL-PILOT.jar",
+      "pilotSHA256": "D5EB36A7C722B256C049654D0DACB0E784EA3899C093AA127467AE5CE05D4740",
+      "entries": [
+        "net/momirealms/craftengine/bedrock/geyser/CraftEngineGeyserExtension.class"
+      ]
+    }
+  ]
+}

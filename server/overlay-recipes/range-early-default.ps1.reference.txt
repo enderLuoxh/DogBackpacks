@@ -1,0 +1,90 @@
+$ErrorActionPreference='Stop'
+Set-Location -LiteralPath $PSScriptRoot
+$base='D:\project\DogBackpacks\range-read-reentry-hotfix-126-offline\DogBackpacks-126R4-LOCAL-CORE-JOINT-OFFLINE.jar'
+$want='4A6C7A9E58923EC1F40CFFF1546252F1C495DC96DBF641D9D89D03E564C2000D'
+$origClass='92545569F52B99D806C5D587B7EB2BD2725DC175945E06F58E4244CB2E1FE346'
+$target='cn/bigblackdog/backpacks/integration/GroundRadius62Native.class'
+$out='DogBackpacks-126R4-EARLY-DEFAULT-LOCAL-CORE-OFFLINE.jar'
+if((Get-FileHash -LiteralPath $base).Hash -ne $want){throw 'Wrong base'}
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+function Hash([byte[]]$a){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($a))}
+function Index($j){
+  $z=[IO.Compression.ZipFile]::OpenRead($j);$m=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
+  try{foreach($e in $z.Entries){
+    $i=$e.Open();$buf=[IO.MemoryStream]::new()
+    try{$i.CopyTo($buf);$bytes=$buf.ToArray();$m.Add($e.FullName,[pscustomobject]@{bytes=$bytes;sha=(Hash $bytes)})}finally{$i.Dispose();$buf.Dispose()}
+  }}finally{$z.Dispose()}
+  return ,$m
+}
+$m=Index $base
+if($m[$target].sha -ne $origClass){throw 'Wrong r3 safety class'}
+[byte[]]$old=$m[$target].bytes
+[byte[]]$new=$old.Clone()
+# Expand the exact sealed constructor instruction: aload_0; ldc #57; invokestatic #59; putfield #65.
+[byte[]]$needle=0x2a,0x12,0x39,0xb8,0x00,0x3b,0xb5,0x00,0x41
+[byte[]]$patch=0x04,0,0,0,0
+$seen=@()
+for($i=0;$i -le $old.Length-$needle.Length;$i++){
+  if($old[$i] -ne $needle[0]){continue}
+  $ok=$true
+  for($k=1;$k -lt $needle.Length;$k++){if($old[$i+$k]-ne $needle[$k]){$ok=$false;break}}
+  if($ok){$seen+=$i}
+}
+if($seen.Count -ne 1){throw 'Constructor anchor not unique'}
+$offset=1+$seen[0]
+[Array]::Copy($patch,0,$new,$offset,$patch.Length)
+$diff=@(for($i=0;$i -lt $new.Length;$i++){if($new[$i]-ne$old[$i]){$i}})
+if($diff.Count -ne 4 -or @($diff|Where-Object {$_ -lt $offset-or$_ -ge $offset+5}).Count){throw 'Class changed outside guard'}
+$m[$target]=[pscustomobject]@{bytes=$new;sha=(Hash $new)}
+function WriteJar($path){
+  $z=[IO.Compression.ZipFile]::Open($path,[IO.Compression.ZipArchiveMode]::Create)
+  try{
+    [string[]]$names=@($m.Keys);[Array]::Sort($names,[StringComparer]::Ordinal)
+    foreach($name in $names){
+      $e=$z.CreateEntry($name,[IO.Compression.CompressionLevel]::Optimal)
+      $e.LastWriteTime=[DateTimeOffset]::Parse('2026-12-23T00:00:00Z')
+      $s=$e.Open();try{$a=$m[$name].bytes;$s.Write($a,0,$a.Length)}finally{$s.Dispose()}
+    }
+  }finally{$z.Dispose()}
+}
+$w=Join-Path $PSScriptRoot ('build\'+[guid]::NewGuid())
+New-Item -ItemType Directory -Force $w|Out-Null
+$a="$w\$out";$b="$w\again.jar"
+WriteJar $a;WriteJar $b
+$hash=(Get-FileHash -LiteralPath $a).Hash
+if($hash -ne (Get-FileHash -LiteralPath $b).Hash){throw 'Non-reproducible jar'}
+$read=Index $a
+if($read.Count -ne $m.Count){throw 'Unexpected entries'}
+foreach($n in $m.Keys){if(!$read.ContainsKey($n)-or $read[$n].sha -ne $m[$n].sha){throw "Readback mismatch $n"}}
+$old126='D:\project\DogBackpacks\joint-audit-remediation-126-offline\dist\DogBackpacks-126-LOCAL-CORE-JOINT-OFFLINE.jar'
+$oldPin='239C1A74AAB9C93B5E7C8DA562AC2BAA5485ED45E68DF2EDD38D3077451836C5'
+if((Get-FileHash -LiteralPath $old126).Hash -ne $oldPin){throw '.126 base differs'}
+$previous=Index $old126
+if($previous.Count -ne $read.Count){throw 'Unexpected change count from .126'}
+$driver='cn/bigblackdog/backpacks/integration/GroundRadius62Driver.class'
+$changes=@($previous.Keys|Where-Object {!$read.ContainsKey($_) -or $previous[$_].sha -ne $read[$_].sha})
+if($changes.Count -ne 2 -or $changes -cnotcontains $driver -or $changes -cnotcontains $target){throw 'Expected only Driver and Native relative to .126'}
+$origin=Get-Content 'D:\project\DogBackpacks\joint-audit-remediation-126-offline\dist\MANIFEST.json' -Raw|ConvertFrom-Json
+if($origin.sha256 -ne $oldPin){throw '.126 manifest mismatch'}
+$server='D:\project\PaperGeyserSurvival\plugins'
+$geyser=@(Get-ChildItem -LiteralPath $server -Filter '*Geyser-Spigot.jar' -File)
+$ce=@(Get-ChildItem -LiteralPath "$server\Geyser-Spigot\extensions" -Filter '*craft-engine-geyser-extension-26.11.jar' -File)
+if($geyser.Count -ne 1 -or $ce.Count -ne 1){throw 'Cannot verify current pair, expected one Geyser and CE extension'}
+$pins=@{
+  geyser=$geyser[0].FullName;ceExtension=$ce[0].FullName;
+  ceData="$server\Geyser-Spigot\extensions\craftengine\data\craftengine.cedata";
+  javaPack="$server\CraftEngine\cache\hosted\dogbackpacks-local\resource_pack.zip"
+}
+foreach($n in $pins.Keys){if((Get-FileHash -LiteralPath $pins[$n]).Hash -ne $origin.runtime.$n){throw "Current paired input drift: $n"}}
+$embed=[IO.Compression.ZipFile]::OpenRead($pins.ceData)
+try{$i=$embed.GetEntry('client.mcpack').Open();try{$p=[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($i))}finally{$i.Dispose()}}finally{$embed.Dispose()}
+if($p -ne $origin.runtime.embeddedMcpack){throw 'Embedded Bedrock pack drift'}
+New-Item -ItemType Directory -Force dist|Out-Null
+Copy-Item -LiteralPath $a -Destination "dist\$out" -Force
+$manifest=[pscustomobject]@{status='offline R4 + default joint; not installed';archive=$out;sha256=$hash;base=$want;original126=$oldPin;deltaFrom126=$changes;verifiedPair=$origin.runtime;driverHash=$read[$driver].sha;entries=$m.Count;
+  class=$target;oldClass=$origClass;newClass=$m[$target].sha;opcodePatchByteOffset=$offset;actualChangedByteOffsets=$diff;
+  constructorBefore='ldc #57; invokestatic Boolean.getBoolean #59';constructorAfter='iconst_1; nop; nop; nop; nop';
+  obsoleteProperty='ignored even when set false; unused constant pool is intentionally retained to keep the class otherwise byte-identical';
+  scope='no change to eligibility, world rules, credits, safety, batch, configuration, resources, or server'}
+[IO.File]::WriteAllText("$PSScriptRoot\dist\MANIFEST.json",($manifest|ConvertTo-Json -Depth 10))
+"EARLY_DEFAULT_ONLY_OK $hash class=$($m[$target].sha) at=$offset count=$($m.Count)"

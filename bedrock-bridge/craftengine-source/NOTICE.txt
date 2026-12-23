@@ -1,0 +1,6 @@
+DogBackpacks Legacy Model Candidate 1 - 2026-12-21
+Original Sophisticated Backpacks: created by P3pp3rF1y, art by Ridanisaurus.
+Upstream https://github.com/P3pp3rF1y/SophisticatedBackpacks/tree/cf55d7d6bc4dbdd646a41b12f4fd0cbf921b47d2
+Fixed revision licensed GNU GPL version 3. Original unmodified files at upstream/, their paths and Git blob IDs in ORIGIN.json. Full text: LICENSE.
+Adaptations by DogBackpacks integration contributors, 2026-12-21. This isolated derivative is provided under GNU GPL version 3, without warranty. Full preferred editable source (four cuboid JSONs, eight PNGs, conversion scripts and editable output), corresponding provenance and reproduction commands are distributed in this project's SOURCE package. Keep that package together with any binaries/resource packs when sharing. No present-day ARR files used.
+Changes: combine the four native cuboid parts (not the mod loader); remove solid-block culling, preserve UV and geometry; freeze the published default colors, choose original material-specific clasps; map to a namespaced Java item model; convert geometry to Bedrock orientation and rebake face UVs and rotation. Candidate display poses are new. No upgrades/animated or dyed variants are represented. No approval/endorsement from upstream implied.

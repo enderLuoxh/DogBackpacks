@@ -1,0 +1,23 @@
+{
+  "game": {
+    "sha1": "c51ee711a01fe08367403248f57ab6be85b372ac",
+    "size": 42629497,
+    "url": "https://piston-data.mojang.com/v1/objects/c51ee711a01fe08367403248f57ab6be85b372ac/client.jar"
+  },
+  "api": {
+    "id": "PBs6hru1",
+    "version": "0.170.1+26.4.1",
+    "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/PBs6hru1/fabric-api-0.170.1%2B26.4.1.jar",
+    "hash": "376b56e67cd1fba6d07580b5fe905e7a8ae9b624aa19ea5014cee05e077c72153f50a03b6c23dc8f3f28069c86418260149201a787eb21a7aed4c07852d0f5f4"
+  },
+  "printers": [
+    {
+      "id": "hTDboJIa",
+      "title": "Litematica Printer 26.4.1-3.2.3",
+      "version": "3.2.3",
+      "date": "2026-12-18T00:58:27.273932Z",
+      "url": "https://cdn.modrinth.com/data/3llatzyE/versions/hTDboJIa/litematica-printer-26.4.1-3.2.3.jar",
+      "hash": "ec0a5d97773f33221d0c7b3c2f541a2ae51ceff3692f524927b877880c76c3c1b49e638edd2edba01597fd81ee0b48e436c070296337708d2b29f6c62c2b5dbe"
+    }
+  ]
+}

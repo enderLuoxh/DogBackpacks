@@ -1,0 +1,105 @@
+param([switch]$Publish)
+$ErrorActionPreference='Stop'
+Set-Location -LiteralPath $PSScriptRoot
+$project=Split-Path $PSScriptRoot -Parent
+$recipe=Get-Content 'recipe.json' -Raw | ConvertFrom-Json
+$prefix='cn/bigblackdog/backpacks/integration/'
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+function Pinned([string]$rel,[string]$sha){
+    $root=[IO.Path]::GetFullPath($project).TrimEnd('\')+'\'
+    $file=[IO.Path]::GetFullPath((Join-Path $root $rel))
+    if(!$file.StartsWith($root,[StringComparison]::OrdinalIgnoreCase)){throw 'Input path escaped project'}
+    if((Get-FileHash -LiteralPath $file).Hash -ne $sha){throw "Pinned input differs: $rel"}
+    return $file
+}
+function Digest([byte[]]$b){[Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($b))}
+function Index([string]$file){
+    $result=[Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
+    $seen=[Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $zip=[IO.Compression.ZipFile]::OpenRead($file)
+    try{foreach($e in $zip.Entries){
+        if(!$seen.Add($e.FullName)){throw "Duplicate archive entry $($e.FullName)"}
+        $input=$e.Open();$out=[IO.MemoryStream]::new()
+        try{$input.CopyTo($out);$bytes=$out.ToArray()}finally{$out.Dispose();$input.Dispose()}
+        $result.Add($e.FullName,[pscustomobject]@{bytes=$bytes;sha=(Digest $bytes)})
+    }}finally{$zip.Dispose()}
+    return ,$result
+}
+$base=Index (Pinned $recipe.base.file $recipe.base.sha256)
+$out=[Collections.Generic.Dictionary[string,object]]::new($base,[StringComparer]::Ordinal)
+$owners=[Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
+$deltas=@()
+foreach($layer in $recipe.layers){
+    $candidate=Index (Pinned $layer.file $layer.sha256)
+    $writes=@($layer.allowed|ForEach-Object {$prefix+$_})
+    $remove=@($layer.remove|ForEach-Object {$prefix+$_})
+    if($layer.overlay){
+        $explicit=Index (Pinned $layer.overlay $layer.overlaySha256)
+        if($explicit.Count -ne $writes.Count){throw 'Overlay entry count differs'}
+        foreach($n in $writes){
+            if(!$explicit.ContainsKey($n)-or !$candidate.ContainsKey($n)-or $explicit[$n].sha -ne $candidate[$n].sha){
+                throw "Explicit overlay does not match independent package: $n"
+            }
+        }
+    }
+    $actual=@(foreach($n in $candidate.Keys){
+        if(!$base.ContainsKey($n)-or $candidate[$n].sha -ne $base[$n].sha){$n}
+    })
+    foreach($n in $actual){if($writes -cnotcontains $n){throw "Unexpected replacement in $($layer.name): $n"}}
+    foreach($n in $base.Keys){
+        if(!$candidate.ContainsKey($n)-and $remove -cnotcontains $n){throw "Unexpected removal in $($layer.name): $n"}
+    }
+    foreach($n in $writes+$remove){
+        if($owners.ContainsKey($n)){throw "Overlay conflict: $n ($($owners[$n]), $($layer.name))"}
+        $owners.Add($n,$layer.name)
+        $before=if($base.ContainsKey($n)){$base[$n].sha}else{$null}
+        $after=if($candidate.ContainsKey($n)){$candidate[$n].sha}else{$null}
+        if($remove -ccontains $n){
+            if($before -eq $null -or $after -ne $null){throw "Unverified deletion at $n"}
+            $null=$out.Remove($n)
+        }else{
+            if($after -eq $null){throw "Missing approved dependency at $n"}
+            $out[$n]=$candidate[$n]
+        }
+        $deltas += [pscustomobject]@{layer=$layer.name;entry=$n;previous=$before;sha256=$after;
+            operation=$(if($null -eq $before){'added'}elseif($null -eq $after){'removed'}elseif($before -eq $after){'verified-noop'}else{'replaced'})}
+    }
+}
+function Archive([string]$file){
+    $zip=[IO.Compression.ZipFile]::Open($file,[IO.Compression.ZipArchiveMode]::Create)
+    try{
+        [string[]]$names=@($out.Keys);[Array]::Sort($names,[StringComparer]::Ordinal)
+        foreach($n in $names){
+            $e=$zip.CreateEntry($n,[IO.Compression.CompressionLevel]::Optimal)
+            $e.LastWriteTime=[DateTimeOffset]::Parse('2026-12-23T00:00:00Z')
+            $s=$e.Open();try{$a=$out[$n].bytes;$s.Write($a,0,$a.Length)}finally{$s.Dispose()}
+        }
+    }finally{$zip.Dispose()}
+}
+$run=Join-Path $PSScriptRoot ('build/run-'+[guid]::NewGuid())
+New-Item -ItemType Directory -Force $run | Out-Null
+$file='DogBackpacks-126-LOCAL-CORE-JOINT-OFFLINE.jar'
+$first=Join-Path $run $file
+$second=Join-Path $run 'repeat.jar'
+Archive $first;Archive $second
+$hash=(Get-FileHash -LiteralPath $first).Hash
+if($hash -ne (Get-FileHash -LiteralPath $second).Hash){throw 'Non-reproducible archive'}
+$readback=Index $first
+if($readback.Count -ne $out.Count){throw 'Unexpected readback entry count'}
+foreach($n in $out.Keys){
+    if(!$readback.ContainsKey($n)-or $readback[$n].sha -ne $out[$n].sha){throw "Readback differs: $n"}
+}
+foreach($n in @('plugin.yml','config.yml','shell48-pair.properties')){
+    if($base[$n].sha -ne $readback[$n].sha){throw "Do not change local rollout settings: $n"}
+}
+$report=[pscustomobject]@{status='offline, no install';archive=$file;sha256=$hash;base=$recipe.base;layers=$recipe.layers;
+    totalEntries=$readback.Count;unchangedBaselineEntries=@($base.Keys|Where-Object {$readback.ContainsKey($_)-and $base[$_].sha -eq $readback[$_].sha}).Count;
+    deltas=$deltas;runtime=$recipe.preserveRuntime;optionalLayout='NOT INCLUDED; build separately against this exact SHA only when authorized';nativeDeployment='not performed'}
+[IO.File]::WriteAllText((Join-Path $run 'MANIFEST.json'),($report|ConvertTo-Json -Depth 15))
+if($Publish){
+    $dist=Join-Path $PSScriptRoot 'dist'
+    New-Item -ItemType Directory -Force $dist | Out-Null
+    Copy-Item -LiteralPath $first -Destination (Join-Path $dist $file) -Force
+    Copy-Item -LiteralPath (Join-Path $run 'MANIFEST.json') -Destination (Join-Path $dist 'MANIFEST.json') -Force
+}
+[pscustomobject]@{hash=$hash;count=$readback.Count;changes=$deltas.Count;artifact=$first}

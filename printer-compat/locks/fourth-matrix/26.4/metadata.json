@@ -1,0 +1,31 @@
+{
+  "game": {
+    "sha1": "4c2bf9e253762186ec9d85a4583ace96caa2a82e",
+    "size": 42626456,
+    "url": "https://piston-data.mojang.com/v1/objects/4c2bf9e253762186ec9d85a4583ace96caa2a82e/client.jar"
+  },
+  "api": {
+    "id": "7GNp109z",
+    "version": "0.169.4+26.4",
+    "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/7GNp109z/fabric-api-0.169.4%2B26.4.jar",
+    "hash": "2fedf0a73f9cee4470fd84c3e6b39413f0a04d84d7a490ea47670747fb026d42d58fae04dd45113ce86e4f6f22fa52bf850d999af68e4260d3df8bde6ddc7dbb"
+  },
+  "printers": [
+    {
+      "id": "SXDpJYUm",
+      "title": "Litematica Printer 4th 1.2.0+26.4",
+      "version": "1.2.0+26.4",
+      "date": "2026-12-15T11:40:01.423993Z",
+      "url": "https://cdn.modrinth.com/data/Im0hpzfN/versions/SXDpJYUm/litematica-printer-1.2.0%2B26.4.jar",
+      "hash": "a0762b05a395153497745ac8255d873679624c5a21bfdfb2fe1e4695ab8b1323decf679136aef6e00c0b1d8403e265d458a7b5f46a39bde359c3852be034a63e"
+    },
+    {
+      "id": "a7SqUMSb",
+      "title": "Litematica Printer 4th 1.2.0+26.4.1",
+      "version": "1.2.0+26.4.1",
+      "date": "2026-12-22T18:57:48.451116Z",
+      "url": "https://cdn.modrinth.com/data/Im0hpzfN/versions/a7SqUMSb/litematica-printer-1.2.0%2B26.4.1.jar",
+      "hash": "875381ac0987e5cf462dc1574455deb1e9e91fed083583e98b9fbd64b9f4755d7f0baec022e642606e82da2acf679377ca3989d3d23da357ea6094c729bf9a51"
+    }
+  ]
+}

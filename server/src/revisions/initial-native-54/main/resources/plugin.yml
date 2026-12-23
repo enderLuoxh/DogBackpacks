@@ -1,0 +1,29 @@
+name: DogBackpacksIntegration
+version: '0.3.0-integration.54-ground-recovery'
+main: cn.bigblackdog.backpacks.integration.DogBackpacksIntegrationPlugin
+api-version: '26.3'
+author: BigBlackDog
+description: 'Integration candidate: tiered backpacks with carried modules; hopper route blocked pending verified durable authority'
+softdepend: [DogServerCore, CraftEngine, Residence, Geyser-Spigot, DogWarzone, Multiverse-Core, Multiverse-Inventories]
+commands:
+  backpack:
+    description: Open or give an integration backpack
+    usage: /backpack [open|filter <set|clear|cancel>|wear|unwear|give [player] [tier]|module <magnet|pickup> [player]]
+    aliases: [dbp]
+permissions:
+  dogbackpacks.integration.use:
+    description: Open the backpack menu
+    default: true
+  dogbackpacks.integration.give:
+    description: Give a new backpack item
+    default: op
+  dogbackpacks.integration.module.give:
+    description: Give exact carried module tokens (no drop when full)
+    default: op
+  dogbackpacks.integration.magnet:
+    description: Allow installed magnet in explicitly protected survival domains
+    default: false
+  dogbackpacks.integration.pickup:
+    description: Allow optional ordinary native-pickup routing when explicitly enabled in config
+    default: false
+
