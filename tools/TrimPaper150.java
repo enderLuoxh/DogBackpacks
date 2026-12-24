@@ -1,0 +1,174 @@
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.security.MessageDigest;
+import java.util.*;
+import java.util.jar.*;
+import org.objectweb.asm.*;
+import org.objectweb.asm.tree.*;
+
+/** Source-only increment over the exact released Paper 551C. Not a deployment tool. */
+final class TrimPaper150 implements Opcodes {
+    private static final String BASE = "551c944e68471263cc1f96385e280bb84215882bf347270d51914cee45c87310";
+    private static final String PREFIX = "cn/bigblackdog/backpacks/";
+    private static final String ENGINE = PREFIX + "integration/BackpackEngine";
+    private static final String HOPPER = PREFIX + "integration/GroundHopper65Native";
+    private static final Set<String> STANDARD = Set.of("wearable.enabled", "wearable.collect-models",
+        "wearable.use-models", "wearable.show-on-back", "portable-disc.enabled",
+        "ui-overlay.enabled", "ui-overlay.bedrock", "native-pickup.enabled",
+        "carried-magnet.enabled", "carried-modules.installation", "carried-protection.owned-residence-pickup",
+        "ground-original57.enabled", "ground-original57.place-new", "ground-original57.cracks66",
+        "ground-original57.support-drop63", "ground-radius62.enabled", "ground-radius62.accept-new",
+        "ground-hopper65.enabled");
+    private static final Set<String> RETIRED = Set.of("landing.enabled", "expanded46.enabled",
+        "expanded46.collect", "expanded46.normal.collect", "ground-shell48.enabled",
+        "ground-original57.cracks66-migrate-existing", "ground-radius62.experimental-batch83");
+    private static final String GROUND_SCOPE = "expanded46.normal.world-uuids";
+    private static final String OLD_SCOPE_SWITCH = "expanded46.normal.enabled";
+    private static final Map<String,Integer> hits = new TreeMap<>();
+
+    public static void main(String[] args) throws Exception {
+        if (args.length != 4) throw new IllegalArgumentException("base.jar compiled-class-dir clean-config.yml output.jar");
+        Path base=Path.of(args[0]), classes=Path.of(args[1]), out=Path.of(args[3]);
+        String sha=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(base)));
+        if (!BASE.equals(sha)) throw new IllegalArgumentException("Expected exact Paper 551C");
+        if (Files.exists(out)) throw new FileAlreadyExistsException(out.toString());
+        Map<String,byte[]> entries=new LinkedHashMap<>();
+        Map<String,byte[]> replacement=new TreeMap<>();
+        try(var stream=Files.list(classes.resolve(PREFIX+"integration"))){
+            for(var file:stream.filter(p->p.getFileName().toString().matches("GroundHopper65Native(?:\\$.*)?\\.class")).toList())
+                replacement.put(PREFIX+"integration/"+file.getFileName(),Files.readAllBytes(file));
+        }
+        if(!replacement.containsKey(HOPPER+".class")||replacement.containsKey(HOPPER+"$Stamp.class")
+            ||replacement.containsKey(HOPPER+"$PendingPlace.class")) throw new IllegalArgumentException("Expected rebuilt hopper only");
+        try(var jar=new JarFile(base.toFile())) {
+            for(var e:jar.stream().toList()) {
+                String name=e.getName();
+                if(name.equals(HOPPER+".class")||name.startsWith(HOPPER+"$")) continue;
+                byte[] bytes;
+                try(var in=jar.getInputStream(e)){bytes=in.readAllBytes();}
+                if(name.equals("config.yml")) bytes=Files.readAllBytes(Path.of(args[2]));
+                if(name.startsWith(PREFIX)&&name.endsWith(".class")) bytes=transform(bytes);
+                entries.put(name,bytes);
+            }
+        }
+        if(!hits.keySet().containsAll(Set.of("inventory-sizing","wearable.enabled","ui-overlay.enabled",
+             OLD_SCOPE_SWITCH,"ground-hopper65.enabled","ground-radius62.enabled","portable-disc.enabled","carried-magnet.materials","incoming-item-root-ceiling")))
+            throw new IllegalStateException("Expected 551C anchors missing: "+hits);
+        entries.putAll(replacement);
+        try(var jar=new JarOutputStream(Files.newOutputStream(out,StandardOpenOption.CREATE_NEW))) {
+            for(var e:entries.entrySet()) {
+                var zip=new JarEntry(e.getKey()); zip.setTime(0);
+                jar.putNextEntry(zip); jar.write(e.getValue()); jar.closeEntry();
+            }
+        }
+        hits.forEach((key,count)->System.out.println(key+" = "+count));
+    }
+
+    private static byte[] transform(byte[] bytes) {
+        ClassNode node=new ClassNode();
+        new ClassReader(bytes).accept(node,0);
+        boolean changed=false;
+        for(var m:node.methods) {
+            if(node.name.equals(ENGINE)&&m.name.equals("validateState")) {
+                trimInventorySizing(m); changed=true;
+            }
+            if(node.name.equals(ENGINE)&&m.name.equals("measureItem")) {
+                var cap=Arrays.stream(m.instructions.toArray()).filter(n->n instanceof MethodInsnNode c
+                    &&c.owner.equals(ENGINE+"$Limits")&&c.name.equals("itemBytes")).toList();
+                if(cap.size()!=1) throw new IllegalStateException("Expected one individual item limit");
+                // Use the whole backpack ceiling when evaluating an incoming item; do not accept unencodable data.
+                ((MethodInsnNode)cap.getFirst()).name="bagBytes";
+                hits.merge("incoming-item-root-ceiling",1,Integer::sum); changed=true;
+            }
+            for(var i:m.instructions.toArray()) {
+                if (i instanceof LdcInsnNode l && l.cst instanceof String message) {
+                    if(node.name.equals(PREFIX+"integration/BackpackService")) {
+                        if(message.equals("背包或物品栏超出保守体积预算，未打开且未修改"))
+                            l.cst="当前背包数据超出容量上限，未修改";
+                        else if(message.contains("portable-disc.enabled"))
+                            l.cst="随身唱片当前不可用";
+                        else continue;
+                        changed=true;
+                    }
+                    if(node.name.equals(PREFIX+"integration/CarriedRuntime") && message.equals("carried-magnet.materials")){
+                        var config=i.getPrevious();
+                        var list=i.getNext();
+                        var parse=list.getNext();
+                        if(!(config instanceof MethodInsnNode g)||!g.name.equals("getConfig")
+                           ||!(list instanceof MethodInsnNode get)||!get.name.equals("getStringList")
+                           ||!(parse instanceof MethodInsnNode p)||!p.name.equals("materialList"))
+                            throw new IllegalStateException("Unexpected magnet-material anchor");
+                        var all=new InsnList();
+                        all.add(new LdcInsnNode(Type.getObjectType("org/bukkit/Material")));
+                        all.add(new MethodInsnNode(INVOKESTATIC,"java/util/EnumSet","allOf",
+                            "(Ljava/lang/Class;)Ljava/util/EnumSet;",false));
+                        m.instructions.insertBefore(config,all);
+                        m.instructions.remove(config); m.instructions.remove(i);
+                        m.instructions.remove(list); m.instructions.remove(parse);
+                        hits.merge(message,1,Integer::sum); changed=true;
+                    }
+                    continue;
+                }
+                if(!(i instanceof MethodInsnNode call) || !call.name.equals("getBoolean")
+                   || !call.owner.startsWith("org/bukkit/configuration/")) continue;
+                boolean two=call.desc.equals("(Ljava/lang/String;Z)Z");
+                if(!two&&!call.desc.equals("(Ljava/lang/String;)Z")) continue;
+                var defaultValue=i.getPrevious();
+                var key=two?defaultValue.getPrevious():defaultValue;
+                if(!(key instanceof LdcInsnNode literal)||!(literal.cst instanceof String k)
+                   ||!STANDARD.contains(k)&&!RETIRED.contains(k)&&!OLD_SCOPE_SWITCH.equals(k)) continue;
+                if(two&&defaultValue.getOpcode()!=ICONST_0&&defaultValue.getOpcode()!=ICONST_1)
+                    throw new IllegalStateException("Unexpected boolean default for "+k);
+                InsnList use=new InsnList();
+                if(OLD_SCOPE_SWITCH.equals(k)){
+                    use.add(new LdcInsnNode(GROUND_SCOPE));
+                    use.add(new MethodInsnNode(INVOKEVIRTUAL,call.owner,"getStringList","(Ljava/lang/String;)Ljava/util/List;",false));
+                    use.add(new MethodInsnNode(INVOKEINTERFACE,"java/util/List","isEmpty","()Z",true));
+                    use.add(new InsnNode(ICONST_1)); use.add(new InsnNode(IXOR));
+                } else {
+                    use.add(new InsnNode(POP));
+                    use.add(new InsnNode(STANDARD.contains(k)?ICONST_1:ICONST_0));
+                }
+                m.instructions.insertBefore(key,use);
+                m.instructions.remove(key); if(two)m.instructions.remove(defaultValue);
+                m.instructions.remove(i); hits.merge(k,1,Integer::sum); changed=true;
+            }
+        }
+        if(!changed) return bytes;
+        var w=new ClassWriter(0); node.accept(w); return w.toByteArray();
+    }
+
+    private static void trimInventorySizing(MethodNode m) {
+        var ins=m.instructions;
+        var item=Arrays.stream(ins.toArray()).filter(n->n instanceof MethodInsnNode c
+             &&c.owner.equals(ENGINE)&&c.name.equals("measureItem")).toList();
+        var root=Arrays.stream(ins.toArray()).filter(n->n instanceof MethodInsnNode c
+             &&c.owner.equals(ENGINE)&&c.name.equals("measureRoot")).toList();
+        var inventory=Arrays.stream(ins.toArray()).filter(n->n instanceof MethodInsnNode c
+             &&c.owner.equals(PREFIX+"integration/BackpackNbt")&&c.name.equals("measureInventory")).toList();
+        if(item.size()!=2||root.size()!=1||inventory.size()!=1)
+            throw new IllegalStateException("Unexpected inventory budget layout");
+        AbstractInsnNode start=item.getFirst();
+        while(start!=null&&!(start instanceof VarInsnNode v&&v.getOpcode()==ISTORE&&v.var==6)) start=start.getPrevious();
+        var end=ins.getLast(); while(end!=null&&end.getOpcode()<0) end=end.getPrevious();
+        if(start==null||start.getPrevious().getOpcode()!=ICONST_0||end==null||end.getOpcode()!=ARETURN
+           ||!(end.getPrevious() instanceof VarInsnNode load)||load.getOpcode()!=ALOAD||load.var!=4)
+            throw new IllegalStateException("Unexpected validation tail");
+        start=start.getPrevious();
+        var body=new HashSet<AbstractInsnNode>();
+        for(var i=start;i!=end;i=i.getNext()) body.add(i);
+        for(var t:m.tryCatchBlocks) if(!body.contains(t.start)&&(body.contains(t.end)||body.contains(t.handler)))
+            throw new IllegalStateException("Validation handler crosses removed tail");
+        m.tryCatchBlocks.removeIf(t->body.contains(t.start));
+        m.localVariables=null;
+        m.visibleLocalVariableAnnotations=null; m.invisibleLocalVariableAnnotations=null;
+        var check=new InsnList(); check.add(new VarInsnNode(ALOAD,0)); check.add(new VarInsnNode(ALOAD,1));
+        var original=(MethodInsnNode)root.getFirst();
+        check.add(new MethodInsnNode(original.getOpcode(),original.owner,original.name,original.desc,false));
+        check.add(new InsnNode(POP)); check.add(new VarInsnNode(ALOAD,4));
+        ins.insertBefore(start,check);
+        // The pre-existing entry label/frame before start remains a valid target.
+        for(var i=start;i!=end;){var next=i.getNext();ins.remove(i);i=next;}
+        hits.merge("inventory-sizing",1,Integer::sum);
+    }
+}

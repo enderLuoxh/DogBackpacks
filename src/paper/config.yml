@@ -1,0 +1,23 @@
+# Standard backpack mechanics are always active when their dependencies are valid.
+# Scope lists govern where automatic operations may run; no list means no grant.
+carried-modules:
+  allowed-worlds: []
+
+# Deliberate cosmetic preference, not a feature gate.
+armor-fusion:
+  hide-own-model: false
+
+# Explicit loaded survival worlds for placed backpacks and their automation.
+expanded46:
+  normal:
+    world-uuids: []
+
+# Required resource bindings. Keep the current deployment values on upgrade.
+ground-original57:
+  java-pack: ''
+  bedrock-data: ''
+
+# An opt-in bridge for authorized external printer clients.
+printer-compat:
+  enabled: false
+  allowed-worlds: []
