@@ -29,4 +29,6 @@ bash tools/Verify-Paper150Pair.sh JDK25 ASM_CP OFFICIAL_B1352_JAR PAPER_RUNTIME_
 
 头、胸和副手同时显示背包的截图**还没有证实是服务端多装备，还是客户端渲染/界面假象**。离线覆盖新增穿戴只动主手和胸位，同一实例不会复制，但并不等于复现并修复原截图。客户端验收时，在隔离环境用一只背包、可辨认的原版头盔与副手物品，分别记录 Paper 真实装备槽、Bedrock 人物预览和第三人称。在同一玩家同一时刻对照：Paper 槽正确而图像重复则查 Common/Pocket/attachable 与客户端缓存；Paper 槽里真实已有多份才追装备写入。不要根据截图自动删物品、改存档或改资源槽规则。
 
+索引对照、两个真实独立手持包与一包多画的排查见[装备槽诊断](PAPER150-EQUIPMENT-DIAGNOSIS.md)。
+
 还需实际测试：Windows 与 Android 对空按键、普通与融合外观、换装/重连、真实 Residence 同领地漏斗与跨领地拒绝、红石停用及联机放置。没有启动服务器、没有向 GitHub 上传 JAR、没有碰 main。

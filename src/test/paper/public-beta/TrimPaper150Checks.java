@@ -253,6 +253,40 @@ public final class TrimPaper150Checks {
         }
     }
 
+    static void equipmentIdentity(Actor actor) {
+        actor.mode=GameMode.SURVIVAL;
+        actor.sneak=false;
+        var primary=bag();var offhand=bag();var worn=NmsMenuData.dress(bag(),MenuRules.Tier.LEATHER);
+        var helmet=new ItemStack(Items.IRON_HELMET);
+        actor.load(primary,worn,helmet,offhand);
+        var playerView=new org.bukkit.craftbukkit.inventory.CraftAbstractInventoryView() {
+            public Inventory getTopInventory(){return menu(null,5);}
+            public Inventory getBottomInventory(){return actor.inv;}
+            public org.bukkit.entity.HumanEntity getPlayer(){return actor.player;}
+            public InventoryType getType(){return InventoryType.CRAFTING;}
+            public String getTitle(){return "fixture";}
+            public String getOriginalTitle(){return "fixture";}
+            public void setTitle(String ignored){}
+            public org.bukkit.inventory.MenuType getMenuType(){return null;}
+        };
+        check(playerView.convertSlot(5)==39&&playerView.convertSlot(6)==38
+                &&playerView.convertSlot(36)==0&&playerView.convertSlot(45)==40,
+                "Paper raw helmet/chest/main/offhand locations are distinct");
+        var simultaneously=List.of(n(actor.slots[0]),n(actor.slots[38]),n(actor.slots[40]));
+        check(simultaneously.stream().map(i->NmsMenuData.read(i).instance()).distinct().count()==3,
+                "legitimate simultaneous bags have three distinct instances");
+        check(Objects.equals(primary.get(DataComponents.ITEM_MODEL),offhand.get(DataComponents.ITEM_MODEL)),
+                "two distinct ordinary bags can have exactly the same visual-model key");
+        actor.click(Action.RIGHT_CLICK_AIR,EquipmentSlot.HAND,primary,false);
+        check(actor.open()&&ItemStack.matches(n(actor.slots[0]),primary)&&ItemStack.matches(n(actor.slots[38]),worn)
+                &&ItemStack.matches(n(actor.slots[39]),helmet)&&ItemStack.matches(n(actor.slots[40]),offhand),
+                "opening one of two visually identical hand bags never copies it to armor");
+        actor.load(primary,worn,helmet,primary.copy());
+        actor.click(Action.RIGHT_CLICK_AIR,EquipmentSlot.HAND,primary,false);
+        check(!actor.open(),"similar appearance valid, actual same instance twice refused");
+        check(ItemStack.matches(n(actor.slots[39]),helmet),"diagnostic never alters helmet");
+    }
+
     static Block blockAt(Location location) {
         return seam(Block.class,(key,a)->switch(key){
             case "getWorld"->location.getWorld();case "getX"->location.getBlockX();
@@ -331,6 +365,7 @@ public final class TrimPaper150Checks {
         budgets(codec,engine,baseline);
         var actor=new Actor(codec,engine);
         gestures(actor,baseline);
+        equipmentIdentity(actor);
         if(!baseline) hoppers(actor);
         new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, java.nio.charset.StandardCharsets.UTF_8)
             .println("PAPER150_OK baseline="+baseline+" assertions="+assertions);
