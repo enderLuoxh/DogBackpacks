@@ -1,0 +1,338 @@
+package cn.bigblackdog.backpacks.integration;
+
+import cn.bigblackdog.backpacks.menu.MenuRules;
+import cn.bigblackdog.backpacks.menu.NmsMenuData;
+import java.lang.reflect.Proxy;
+import java.util.*;
+import java.util.function.BiFunction;
+import java.util.logging.Logger;
+import net.minecraft.SharedConstants;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.data.registries.VanillaRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemContainerContents;
+import org.bukkit.*;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
+import org.bukkit.craftbukkit.CraftRegistry;
+import org.bukkit.craftbukkit.inventory.CraftItemFactory;
+import org.bukkit.craftbukkit.inventory.CraftItemStack;
+import org.bukkit.entity.Player;
+import org.bukkit.event.Event;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryType;
+import org.bukkit.event.inventory.InventoryMoveItemEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.InventoryView;
+import org.bukkit.inventory.PlayerInventory;
+import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.PluginManager;
+
+/** Offline verifier using actual Paper item components and the real held dispatcher, never a server. */
+public final class TrimPaper150Checks {
+    static final UUID OWNER=new UUID(0,1);
+    static int assertions;
+    static void check(boolean valid,String details){
+        if(!valid) throw new AssertionError(details);
+        ++assertions;
+    }
+    static ItemStack payload(char marker,int bytes){
+        var item=new ItemStack(Items.PAPER);
+        var tag=new CompoundTag(); tag.putString("offline_fixture",String.valueOf(marker).repeat(bytes));
+        item.set(DataComponents.CUSTOM_DATA,CustomData.of(tag));
+        return item;
+    }
+    static ItemStack bag(){return NmsMenuData.create(MenuRules.Tier.LEATHER,OWNER,UUID.randomUUID());}
+    static ItemStack oversizedRoot(){
+        var root=bag(); var slots=new ArrayList<>(NmsMenuData.read(root).slots());
+        for(int i=0;i<8;i++)slots.set(i,payload((char)('a'+i),9200));
+        return NmsMenuData.reencode(root,1,slots);
+    }
+    record Storage(List<ItemStack> slots) implements BackpackEngine.Storage {
+        public int heldSlot(){return 0;}
+        public ItemStack get(int i){return slots.get(i);}
+        public void set(int i,ItemStack next){slots.set(i,next);}
+    }
+    static Storage storage(ItemStack root, ItemStack extra){
+        var slots=new ArrayList<>(Collections.nCopies(36,ItemStack.EMPTY));
+        slots.set(0,root);slots.set(27,extra);
+        return new Storage(slots);
+    }
+    static void budgets(BackpackNbt codec,BackpackEngine engine,boolean baseline) {
+        var shulker=new ItemStack(Items.SHULKER_BOX);
+        shulker.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(payload('s',9000))));
+        check(codec.measureItem(shulker,Integer.MAX_VALUE)>8192,"fixture must hit old single-item budget");
+        check(!engine.acceptable(shulker),"open ignores the shulker, but does not make nested storage insertable");
+        var root=bag();
+        var real=storage(root,shulker);
+        var attempt=engine.open(OWNER,real);
+        if(baseline) {
+            check(!attempt.ok() && attempt.refusal()==BackpackEngine.Refusal.BUDGET,
+                    "exact baseline reproduces unrelated shulker false refusal: "+attempt);
+        } else {
+            check(attempt.ok(),"unrelated genuine shulker no longer blocks open: "+attempt.detail());
+            check(engine.snapshot(attempt.session(),real)!=null,"existing session also tolerates unrelated item");
+            engine.close(attempt.session());
+        }
+        check(ItemStack.matches(real.get(0),root)&&ItemStack.matches(real.get(27),shulker),"opening does not touch inventory");
+        var duplicate=engine.open(OWNER,storage(root,root.copy()));
+        check(!duplicate.ok()&&duplicate.refusal()==BackpackEngine.Refusal.INVALID_ITEM,"duplicated canonical root refused");
+        var heavy=oversizedRoot();
+        check(codec.measureItem(heavy,Integer.MAX_VALUE)>65536,"oversize root fixture");
+        var denied=engine.open(OWNER,storage(heavy,ItemStack.EMPTY));
+        check(!denied.ok()&&denied.refusal()==BackpackEngine.Refusal.BUDGET,"actual target root ceiling retained");
+        if(!baseline) {
+            var large=payload('x',14000);
+            var move=storage(bag(),large);
+            var opened=engine.open(OWNER,move);
+            check(opened.ok()&&engine.acceptable(large),"legitimate large non-container item accepted");
+            var paid=engine.submit(opened.session(),move,0,new MenuRules.Request(MenuRules.Action.DEPOSIT,27,false,MenuRules.Filter.ALL,""));
+            check(paid.ok()&&move.get(27).isEmpty(),"exact service commits large valid item once");
+            check(ItemStack.matches(NmsMenuData.read(move.get(0)).slots().get(0),large),"written item components conserved");
+            engine.close(opened.session());
+        }
+    }
+
+    static <T>T seam(Class<T> type,BiFunction<String,Object[],Object> callback){
+        return type.cast(Proxy.newProxyInstance(type.getClassLoader(),new Class<?>[]{type},(self,m,args)->{
+            if(m.getName().equals("equals"))return self==args[0];
+            if(m.getName().equals("hashCode"))return System.identityHashCode(self);
+            var value=callback.apply(m.getName(),args);
+            if(value!=null)return value;
+            if(m.getReturnType()==boolean.class)return false;
+            if(m.getReturnType()==int.class)return 0;
+            if(m.getReturnType()==long.class)return 0L;
+            if(m.getReturnType()==float.class)return 0f;
+            if(m.getReturnType()==double.class)return 0d;
+            return null;
+        }));
+    }
+    static org.bukkit.inventory.ItemStack b(ItemStack item) {
+        return item.isEmpty()?new org.bukkit.inventory.ItemStack(Material.AIR):CraftItemStack.asBukkitCopy(item);
+    }
+    static ItemStack n(org.bukkit.inventory.ItemStack item){return CraftItemStack.asNMSCopy(item);}
+    static Inventory menu(InventoryHolder holder,int size){
+        var boxes=new org.bukkit.inventory.ItemStack[size];
+        return seam(Inventory.class,(key,args)->switch(key){
+            case "getHolder"->holder; case "getSize"->size; case "getItem"->boxes[(int)args[0]];
+            case "setItem"->{boxes[(int)args[0]]=(org.bukkit.inventory.ItemStack)args[1];yield null;}
+            default->null;
+        });
+    }
+    static final class Actor {
+        final org.bukkit.inventory.ItemStack[] slots=new org.bukkit.inventory.ItemStack[43];
+        GameMode mode=GameMode.SURVIVAL;
+        int selected,equipEvents,syncs,hopperEvents;
+        boolean hopperCancel,hopperRetarget;
+        boolean permission=true,sneak,reject,shift;
+        final PlayerInventory inv=seam(PlayerInventory.class,(key,args)->switch(key){
+            case "getSize"->slots.length; case "getHeldItemSlot"->selected;
+            case "getItem"->slots[(int)args[0]]; case "getItemInMainHand"->slots[selected];
+            case "getItemInOffHand"->slots[40]; case "getChestplate"->slots[38];
+            case "setItem"->{slots[(int)args[0]]=(org.bukkit.inventory.ItemStack)args[1];yield null;}
+            default->null;
+        });
+        final Player player;
+        final BackpackService service;
+        InventoryView current;
+        Actor(BackpackNbt codec,BackpackEngine engine) {
+            var dispatcher=seam(PluginManager.class,(key,a)->{
+                if (key.equals("callEvent")&&a[0] instanceof FusionEquip.ScreenGate gate) {
+                    equipEvents++;
+                    if(reject)gate.setCancelled(true);
+                    if(shift)selected=1;
+                }
+                if (key.equals("callEvent")&&a[0] instanceof InventoryMoveItemEvent transfer) {
+                    hopperEvents++;
+                    if(hopperCancel)transfer.setCancelled(true);
+                    if(hopperRetarget)transfer.setItem(b(new ItemStack(Items.DIAMOND)));
+                }
+                return null;
+            });
+            Bukkit.setServer(seam(Server.class,(key,a)->switch(key){
+                case "getLogger"->Logger.getLogger("BackpackOffline");
+                case "getPluginManager"->dispatcher;
+                case "getItemFactory"->CraftItemFactory.instance();
+                case "isPrimaryThread"->true;
+                case "createInventory"->menu((InventoryHolder)a[0],(int)a[1]);
+                case "getVersion","getName","getBukkitVersion","getMinecraftVersion"->"Offline";
+                default->null;
+            }));
+            var plugin=seam(Plugin.class,(key,a)->switch(key){
+                case "namespace","getName"->"dogbackpacksintegration";case "isEnabled"->true;default->null;
+            });
+            service=new BackpackService(plugin,engine,new MenuRules<>(NmsMenuData.items(i->false,(i,t)->false,i->true)));
+            service.enableArmorFusion(new ArmorFusion(codec));
+            player=seam(Player.class,(key,a)->switch(key){
+                case "getUniqueId"->OWNER;case "getInventory"->inv;case "getOpenInventory"->current;
+                case "getGameMode"->mode;case "isOnline"->true;case "isSneaking"->sneak;
+                case "getItemOnCursor"->b(ItemStack.EMPTY);case "hasPermission"->permission;
+                case "openInventory"->{current=view((Inventory)a[0]);yield current;}
+                case "closeInventory"->{close();yield null;}
+                case "updateInventory"->{syncs++;yield null;}
+                default->null;
+            });
+            current=view(null);
+        }
+        InventoryView view(Inventory top) {
+            return seam(InventoryView.class,(key,args)->switch(key){
+                case "getPlayer"->player;case "getTopInventory"->top;case "getBottomInventory"->inv;
+                case "getCursor"->b(ItemStack.EMPTY);
+                case "getType"->top!=null?InventoryType.CHEST:mode==GameMode.CREATIVE?InventoryType.CREATIVE:InventoryType.CRAFTING;
+                default->null;
+            });
+        }
+        void close(){
+            if(current.getTopInventory()!=null)service.onInventoryClose(new InventoryCloseEvent(current));
+            current=view(null);
+        }
+        void load(ItemStack hand,ItemStack chest,ItemStack head,ItemStack off) {
+            close();Arrays.fill(slots,null);selected=0;permission=true;reject=false;shift=false;
+            slots[0]=b(hand);slots[38]=b(chest);slots[39]=b(head);slots[40]=b(off);
+        }
+        void click(Action action,EquipmentSlot hand,ItemStack expected,boolean denied) {
+            var block=action==Action.RIGHT_CLICK_BLOCK?seam(Block.class,(m,a)->m.equals("getType")?Material.STONE:null):null;
+            var event=new PlayerInteractEvent(player,action,b(expected),block,block==null?BlockFace.SELF:BlockFace.UP,hand);
+            event.setUseItemInHand(denied?Event.Result.DENY:Event.Result.DEFAULT);
+            service.onPlayerInteract(event);
+        }
+        boolean open(){return service.hasOpenMenu(OWNER);}
+    }
+
+    static void gestures(Actor p,boolean baseline) {
+        for(var mode:List.of(GameMode.SURVIVAL,GameMode.CREATIVE)){
+            p.mode=mode;
+            var bag=bag(); var helmet=new ItemStack(Items.IRON_HELMET); var off=new ItemStack(Items.SHIELD);
+            p.load(bag,ItemStack.EMPTY,helmet,off);
+            p.sneak=false; p.click(Action.RIGHT_CLICK_AIR,EquipmentSlot.HAND,bag,false);
+            check(p.open()&&ItemStack.matches(n(p.slots[0]),bag)&&n(p.slots[38]).isEmpty(),"standing air still opens, does not wear in "+mode);
+            p.close();
+            p.sneak=true; p.click(Action.RIGHT_CLICK_AIR,EquipmentSlot.HAND,bag,false);
+            if(baseline){
+                check(p.open()&&ItemStack.matches(n(p.slots[0]),bag)&&n(p.slots[38]).isEmpty(),"exact baseline has no direct wear");
+                continue;
+            }
+            check(!p.open()&&n(p.slots[0]).isEmpty(),"crouch-air wears, never opens UI in "+mode);
+            var chest=n(p.slots[38]); var equipped=chest.get(DataComponents.EQUIPPABLE);
+            check(equipped!=null&&equipped.slot()==net.minecraft.world.entity.EquipmentSlot.CHEST,"only chest equip component");
+            check(NmsMenuData.read(chest).instance().equals(NmsMenuData.read(bag).instance()),"same real bag instance moved");
+            check(ItemStack.matches(n(p.slots[39]),helmet)&&ItemStack.matches(n(p.slots[40]),off),"head and offhand unchanged");
+            p.click(Action.RIGHT_CLICK_AIR,EquipmentSlot.HAND,bag,false);
+            check(n(p.slots[0]).isEmpty()&&ItemStack.matches(n(p.slots[38]),chest),"replayed hand notice cannot copy bag");
+            p.load(bag,new ItemStack(Items.IRON_CHESTPLATE),helmet,off);
+            p.click(Action.RIGHT_CLICK_AIR,EquipmentSlot.HAND,bag,false);
+            check(!p.open()&&n(p.slots[38]).is(Items.IRON_CHESTPLATE)&&ItemStack.matches(n(p.slots[0]),bag),"occupied chest stays occupied");
+            p.load(bag,ItemStack.EMPTY,helmet,off);
+            p.reject=true; p.click(Action.RIGHT_CLICK_AIR,EquipmentSlot.HAND,bag,false);
+            check(!p.open()&&n(p.slots[38]).isEmpty()&&ItemStack.matches(n(p.slots[0]),bag),"equipment listener may deny");
+            p.load(bag,ItemStack.EMPTY,helmet,off);
+            p.shift=true; p.click(Action.RIGHT_CLICK_AIR,EquipmentSlot.HAND,bag,false);
+            check(!p.open()&&n(p.slots[38]).isEmpty()&&ItemStack.matches(n(p.slots[0]),bag),"listener changing hand invalidates move");
+            p.load(bag,ItemStack.EMPTY,helmet,off);
+            p.click(Action.RIGHT_CLICK_AIR,EquipmentSlot.HAND,bag,true);
+            check(!p.open()&&n(p.slots[38]).isEmpty()&&ItemStack.matches(n(p.slots[0]),bag),"cancelled use leaves state");
+            p.click(Action.RIGHT_CLICK_BLOCK,EquipmentSlot.HAND,bag,false);
+            check(n(p.slots[38]).isEmpty()&&ItemStack.matches(n(p.slots[0]),bag),"crouch-block never enters wear handler");
+            p.load(ItemStack.EMPTY,ItemStack.EMPTY,helmet,bag);
+            p.click(Action.RIGHT_CLICK_AIR,EquipmentSlot.OFF_HAND,bag,false);
+            check(n(p.slots[38]).isEmpty()&&ItemStack.matches(n(p.slots[40]),bag),"offhand is never moved via main-hand gesture");
+        }
+    }
+
+    static Block blockAt(Location location) {
+        return seam(Block.class,(key,a)->switch(key){
+            case "getWorld"->location.getWorld();case "getX"->location.getBlockX();
+            case "getY"->location.getBlockY();case "getZ"->location.getBlockZ();default->null;
+        });
+    }
+    static Inventory at(Location location){return seam(Inventory.class,(key,a)->key.equals("getLocation")?location.clone():null);}
+    static void hoppers(Actor actor) {
+        var w=seam(World.class,(m,a)->null);
+        var from=new Location(w,2,64,2);var to=new Location(w,2,63,2);
+        var stone=new ItemStack(Items.STONE,1);
+        var source=blockAt(from);var dest=blockAt(to);
+        check(GroundHopper65Native.permitsMove(new InventoryMoveItemEvent(at(from),b(stone),at(to),true),source,dest,stone),
+                "truthful same-chunk source and destination passed to protection listeners");
+        actor.hopperCancel=true;
+        check(!GroundHopper65Native.permitsMove(new InventoryMoveItemEvent(at(to),b(stone),at(from),false),dest,source,stone),
+                "native protection cancellation respected in reverse direction");
+        actor.hopperCancel=false;actor.hopperRetarget=true;
+        check(!GroundHopper65Native.permitsMove(new InventoryMoveItemEvent(at(from),b(stone),at(to),true),source,dest,stone),
+                "substituted item is not paid from stale hopper plan");
+        int before=actor.hopperEvents;
+        check(!GroundHopper65Native.permitsMove(new InventoryMoveItemEvent(at(from),b(stone),at(from),true),source,dest,stone)
+                &&actor.hopperEvents==before,"mismatched location cannot stand in for actual destination");
+
+        UUID world=new UUID(0,2);
+        var hopper=new GroundHopper65Core.Endpoint(world,new BlockPos(2,64,2));
+        var below=new GroundHopper65Core.Endpoint(world,new BlockPos(2,63,2));
+        var above=new GroundHopper65Core.Endpoint(world,new BlockPos(2,65,2));
+        var push=GroundHopper65Core.route(hopper,below,GroundHopper65Core.Flow.IN,Direction.DOWN);
+        var pull=GroundHopper65Core.route(hopper,above,GroundHopper65Core.Flow.OUT,Direction.DOWN);
+        var edge=new GroundHopper65Core.Endpoint(world,new BlockPos(15,64,2));
+        var cross=new GroundHopper65Core.Endpoint(world,new BlockPos(16,64,2));
+        check(push!=null&&pull!=null&&GroundHopper65Core.route(edge,cross,GroundHopper65Core.Flow.IN,Direction.EAST)==null,
+                "native routing works in both local directions and rejects cross-chunk payments");
+        var items=new ArrayList<>(Collections.nCopies(5,ItemStack.EMPTY));items.set(0,stone.copyWithCount(32));
+        var bag=bag();
+        var plan=GroundHopper65Core.plan(push,bag,items,1,99,slot->true,item->true).orElseThrow();
+        check(plan.afterHopper().get(0).getCount()==31&&NmsMenuData.read(plan.afterRoot()).slots().get(0).getCount()==1,
+                "one item conserved entering backpack");
+        var back=GroundHopper65Core.plan(pull,plan.afterRoot(),plan.afterHopper(),1,99,slot->true,item->true).orElseThrow();
+        check(back.afterHopper().get(0).getCount()==32&&NmsMenuData.read(back.afterRoot()).slots().get(0).isEmpty(),
+                "one item conserved returning to hopper");
+        check(GroundHopper65Core.plan(push,bag,items,1,99,slot->false,item->true).isEmpty(),"native prepare slot veto respected");
+
+        class Port implements GroundHopper65Core.Port {
+            byte[] data={1}; List<ItemStack> slots=items; boolean fail,ready=true; int sharedSaves;
+            public boolean jointLease(){return ready;}
+            public byte[] root(){return data;}
+            public List<ItemStack> hopper(){return slots;}
+            public void applyHopper(List<ItemStack> target){slots=target;}
+            public void applyRoot(byte[] target){if(fail){fail=false;throw new IllegalStateException("fixture");}data=target;}
+            public void markSharedChunk(){++sharedSaves;}
+        }
+        var port=new Port();port.fail=true;
+        check(GroundHopper65Core.commit(port,plan,new byte[]{1},new byte[]{2})==GroundHopper65Core.Commit.RESTORED
+                &&port.slots.get(0).getCount()==32&&Arrays.equals(port.data,new byte[]{1}),"one failed write rolls both sides back");
+        port.ready=false;
+        check(GroundHopper65Core.commit(port,plan,new byte[]{1},new byte[]{2})==GroundHopper65Core.Commit.STALE
+                &&port.slots.get(0).getCount()==32,"stale lease cannot move items");
+        port.ready=true;
+        check(GroundHopper65Core.commit(port,plan,new byte[]{1},new byte[]{2})==GroundHopper65Core.Commit.MOVED
+                &&port.slots.get(0).getCount()==31&&Arrays.equals(port.data,new byte[]{2}),"both sides read back before shared save");
+        check(port.sharedSaves==2,"only successful/verified rollback marks the common chunk");
+    }
+
+    public static void main(String[] args) throws Exception {
+        boolean baseline=args.length==1&&args[0].equals("baseline");
+        if(Bukkit.getServer()!=null)throw new AssertionError("Do not run inside live Bukkit");
+        SharedConstants.tryDetectVersion();Bootstrap.bootStrap();
+        var world=VanillaRegistries.createWorldLookup();
+        BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(world)
+            .forEach(net.minecraft.core.component.DataComponentInitializers.PendingComponents::apply);
+        CraftRegistry.setMinecraftRegistry(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
+        var codec=new BackpackNbt(RegistryOps.create(NbtOps.INSTANCE,world));
+        var engine=new BackpackEngine(codec,BackpackEngine.Limits.CONSERVATIVE,i->false,()->true,(i,t)->false);
+        budgets(codec,engine,baseline);
+        var actor=new Actor(codec,engine);
+        gestures(actor,baseline);
+        if(!baseline) hoppers(actor);
+        new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, java.nio.charset.StandardCharsets.UTF_8)
+            .println("PAPER150_OK baseline="+baseline+" assertions="+assertions);
+    }
+}

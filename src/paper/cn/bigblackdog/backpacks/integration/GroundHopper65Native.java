@@ -64,6 +64,10 @@ final class GroundHopper65Native implements Listener {
    return location!=null&&location.getWorld()==block.getWorld()&&location.getBlockX()==block.getX()
        &&location.getBlockY()==block.getY()&&location.getBlockZ()==block.getZ();
  }
+ static boolean permitsMove(InventoryMoveItemEvent event,Block source,Block destination,ItemStack planned){
+   return at(event.getSource().getLocation(),source)&&at(event.getDestination().getLocation(),destination)
+      &&event.callEvent()&&ItemStack.matches(planned,CraftItemStack.asNMSCopy(event.getItem()));
+ }
  private boolean verified(Hopper h,Bag b,boolean held){
    if(!armed()||h==null||b==null||h.chunk!=b.chunk||!h.enabled||!h.tile.getViewers().isEmpty()||
       host.held.contains(b.site)!=held)return false;
@@ -123,8 +127,8 @@ final class GroundHopper65Native implements Listener {
       var p=m.get();
       // This event is a preflight request, never a confirmation of a move.
       var permission=new InventoryMoveItemEvent(in?hopInv:bagInv,CraftItemStack.asBukkitCopy(p.move()),in?bagInv:hopInv,in);
-      if(!at(hopInv.getLocation(),h.block)||!at(bagInv.getLocation(),b.block)||
-         !permission.callEvent()||!ItemStack.matches(p.move(),CraftItemStack.asNMSCopy(permission.getItem()))||!same(shadow.getContents(),NmsMenuData.read(b.body.root()).slots())||!same(s.snapshot,h.tile.getContents()))return;
+      if(!permitsMove(permission,in?h.block:b.block,in?b.block:h.block,p.move())||
+         !same(shadow.getContents(),NmsMenuData.read(b.body.root()).slots())||!same(s.snapshot,h.tile.getContents()))return;
       byte[] after=host.bodies.bytes(new OriginalGroundBody56.Body(b.site,b.body.paint(),b.body.placement(),p.afterRoot()));
       var result=GroundHopper65Core.commit(new Port(){
         public boolean jointLease(){

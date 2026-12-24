@@ -12,6 +12,8 @@ final class TrimPaper150 implements Opcodes {
     private static final String PREFIX = "cn/bigblackdog/backpacks/";
     private static final String ENGINE = PREFIX + "integration/BackpackEngine";
     private static final String HOPPER = PREFIX + "integration/GroundHopper65Native";
+    private static final String SERVICE = PREFIX + "integration/BackpackService";
+    private static final String HAND_WEAR = PREFIX + "integration/HandWear150";
     private static final Set<String> STANDARD = Set.of("wearable.enabled", "wearable.collect-models",
         "wearable.use-models", "wearable.show-on-back", "portable-disc.enabled",
         "ui-overlay.enabled", "ui-overlay.bedrock", "native-pickup.enabled",
@@ -35,11 +37,12 @@ final class TrimPaper150 implements Opcodes {
         Map<String,byte[]> entries=new LinkedHashMap<>();
         Map<String,byte[]> replacement=new TreeMap<>();
         try(var stream=Files.list(classes.resolve(PREFIX+"integration"))){
-            for(var file:stream.filter(p->p.getFileName().toString().matches("GroundHopper65Native(?:\\$.*)?\\.class")).toList())
+            for(var file:stream.filter(p->p.getFileName().toString().matches("(?:GroundHopper65Native|HandWear150)(?:\\$.*)?\\.class")).toList())
                 replacement.put(PREFIX+"integration/"+file.getFileName(),Files.readAllBytes(file));
         }
-        if(!replacement.containsKey(HOPPER+".class")||replacement.containsKey(HOPPER+"$Stamp.class")
-            ||replacement.containsKey(HOPPER+"$PendingPlace.class")) throw new IllegalArgumentException("Expected rebuilt hopper only");
+        if(!replacement.containsKey(HOPPER+".class")||!replacement.containsKey(HAND_WEAR+".class")
+            ||replacement.containsKey(HOPPER+"$Stamp.class")
+            ||replacement.containsKey(HOPPER+"$PendingPlace.class")) throw new IllegalArgumentException("Expected rebuilt hopper and hand-wear sources");
         try(var jar=new JarFile(base.toFile())) {
             for(var e:jar.stream().toList()) {
                 String name=e.getName();
@@ -52,7 +55,7 @@ final class TrimPaper150 implements Opcodes {
             }
         }
         if(!hits.keySet().containsAll(Set.of("inventory-sizing","wearable.enabled","ui-overlay.enabled",
-             OLD_SCOPE_SWITCH,"ground-hopper65.enabled","ground-radius62.enabled","portable-disc.enabled","carried-magnet.materials","incoming-item-root-ceiling")))
+             OLD_SCOPE_SWITCH,"ground-hopper65.enabled","ground-radius62.enabled","portable-disc.enabled","carried-magnet.materials","incoming-item-root-ceiling","hand-wear-route")))
             throw new IllegalStateException("Expected 551C anchors missing: "+hits);
         entries.putAll(replacement);
         try(var jar=new JarOutputStream(Files.newOutputStream(out,StandardOpenOption.CREATE_NEW))) {
@@ -66,7 +69,7 @@ final class TrimPaper150 implements Opcodes {
 
     private static byte[] transform(byte[] bytes) {
         ClassNode node=new ClassNode();
-        new ClassReader(bytes).accept(node,0);
+        new ClassReader(bytes).accept(node,ClassReader.EXPAND_FRAMES);
         boolean changed=false;
         for(var m:node.methods) {
             if(node.name.equals(ENGINE)&&m.name.equals("validateState")) {
@@ -79,6 +82,9 @@ final class TrimPaper150 implements Opcodes {
                 // Use the whole backpack ceiling when evaluating an incoming item; do not accept unencodable data.
                 ((MethodInsnNode)cap.getFirst()).name="bagBytes";
                 hits.merge("incoming-item-root-ceiling",1,Integer::sum); changed=true;
+            }
+            if (node.name.equals(SERVICE)&&m.name.equals("onPlayerInteract")) {
+                weaveHandWear(m); changed=true;
             }
             for(var i:m.instructions.toArray()) {
                 if (i instanceof LdcInsnNode l && l.cst instanceof String message) {
@@ -136,6 +142,54 @@ final class TrimPaper150 implements Opcodes {
         }
         if(!changed) return bytes;
         var w=new ClassWriter(0); node.accept(w); return w.toByteArray();
+    }
+
+    private static void weaveHandWear(MethodNode m) {
+        final String event="org/bukkit/event/player/PlayerInteractEvent";
+        final String player="org/bukkit/entity/Player";
+        final String stack="net/minecraft/world/item/ItemStack";
+        final String source=SERVICE+"$HandSource";
+        final String openDesc="(L"+player+";L"+SERVICE+"$OpenSource;L"+source+";)Z";
+        var open=Arrays.stream(m.instructions.toArray()).filter(n->n instanceof MethodInsnNode c&&
+                c.owner.equals(SERVICE)&&c.name.equals("open")&&c.desc.equals(openDesc)).toList();
+        if(!m.desc.equals("(L"+event+";)V")||open.size()!=1)
+            throw new IllegalStateException("Unexpected held-backpack open route");
+        var at=open.getFirst();
+        if(!(previousReal(at) instanceof MethodInsnNode make)||!make.owner.equals(source)||!make.name.equals("<init>"))
+            throw new IllegalStateException("Held-source construction missing");
+        // Match the complete open-dispatch operand sequence back to its empty-stack boundary.
+        at=previousReal(make);
+        if(!local(at,ALOAD,5)||!local(at=previousReal(at),ILOAD,7)||previousReal(at).getOpcode()!=DUP
+           ||!((at=previousReal(previousReal(at))) instanceof TypeInsnNode create)||create.getOpcode()!=NEW||!create.desc.equals(source)
+           ||!((at=previousReal(at)) instanceof FieldInsnNode click)||click.getOpcode()!=GETSTATIC||!click.name.equals("CLICK")
+           ||!local(at=previousReal(at),ALOAD,3)||!local(at=previousReal(at),ALOAD,0)
+           ||!local(previousReal(at),ISTORE,7))
+            throw new IllegalStateException("Unexpected held-source dispatch operands");
+        var continuation=new LabelNode();
+        var internals=new Object[]{SERVICE,event,"org/bukkit/inventory/EquipmentSlot",player,
+            "org/bukkit/inventory/PlayerInventory",stack,INTEGER,INTEGER};
+        var instructions=new InsnList();
+        instructions.add(new VarInsnNode(ALOAD,0));
+        instructions.add(new FieldInsnNode(GETFIELD,SERVICE,"engine","L"+ENGINE+";"));
+        instructions.add(new VarInsnNode(ALOAD,1));
+        instructions.add(new VarInsnNode(ALOAD,5));
+        instructions.add(new MethodInsnNode(INVOKESTATIC,HAND_WEAR,"handle",
+                "(L"+ENGINE+";L"+event+";L"+stack+";)Z",false));
+        instructions.add(new JumpInsnNode(IFEQ,continuation));
+        instructions.add(new InsnNode(RETURN));
+        instructions.add(continuation);
+        instructions.add(new FrameNode(F_NEW,internals.length,internals,0,null));
+        m.instructions.insertBefore(at,instructions);
+        hits.merge("hand-wear-route",1,Integer::sum);
+    }
+
+    private static boolean local(AbstractInsnNode at,int opcode,int index) {
+        return at instanceof VarInsnNode variable && variable.getOpcode()==opcode && variable.var==index;
+    }
+
+    private static AbstractInsnNode previousReal(AbstractInsnNode at) {
+        while((at=at.getPrevious())!=null&&at.getOpcode()<0) {}
+        return at;
     }
 
     private static void trimInventorySizing(MethodNode m) {
