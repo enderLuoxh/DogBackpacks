@@ -1,0 +1,40 @@
+package org.geysermc.geyser.session;
+import java.nio.file.*;
+import java.util.*;
+import org.cloudburstmc.protocol.bedrock.packet.ResourcePackClientResponsePacket;
+import org.geysermc.geyser.api.event.bedrock.SessionLoadResourcePacksEvent;
+import org.geysermc.geyser.api.pack.*;
+import org.geysermc.geyser.api.pack.option.PriorityOption;
+import org.geysermc.geyser.event.type.SessionLoadResourcePacksEventImpl;
+public final class GroundPack140 {
+ public static final String FLAG="dogbackpacks.ground140.bedrockLocal";
+ public static final String PATH="dogbackpacks.ground140.pack";
+ static final UUID BASE=UUID.fromString("@@ASSET_013@@"), GROUND=UUID.fromString("@@ASSET_011@@");
+ static final byte[] OLD=HexFormat.of().parseHex("b7f5aed5f29224d7488aeb28e8d27ff75a0b411b08b8eb907dddCAF26E9D50D4".toLowerCase(Locale.ROOT));
+ static final byte[] NEW=HexFormat.of().parseHex("8D8E5BBBF7AFFCE882EBF0D2BBDE977600583D881D68D3B2FA8D88F2912FD9F9".toLowerCase(Locale.ROOT));
+ static final Set<GeyserSession> accepted=Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+ static boolean exact(ResourcePack p,UUID id,byte[] sha){return p!=null&&id.equals(p.uuid())&&Arrays.equals(sha,p.codec().sha256());}
+ static boolean base(List<ResourcePack> packs){return subset(packs,BASE,OLD);}
+ static boolean ground(List<ResourcePack> packs){return subset(packs,GROUND,NEW);}
+ static boolean subset(List<ResourcePack> packs,UUID id,byte[] sha){return packs.stream().filter(p->id.equals(p.uuid())).count()==1&&packs.stream().anyMatch(p->exact(p,id,sha));}
+ public static void offer(SessionLoadResourcePacksEvent e){
+  if(!Boolean.getBoolean(FLAG)||e==null)return;
+  try{
+   if(!(e.connection() instanceof GeyserSession s)||!target(s)||!base(e.resourcePacks())||e.resourcePacks().stream().anyMatch(p->GROUND.equals(p.uuid())))return;
+   var p=Path.of(System.getProperty(PATH,""));
+   if(!p.isAbsolute()||!Files.isRegularFile(p,LinkOption.NOFOLLOW_LINKS))return;
+   var pack=ResourcePack.create(PackCodec.path(p));
+   if(exact(pack,GROUND,NEW))e.register(pack,PriorityOption.HIGHEST);
+  }catch(Exception|LinkageError failed){/* Preserve exact baseline if unavailable */}
+ }
+ // The one local config-gated wearer from the earlier acceptance; deliberately does not enable untested clients.
+ static boolean target(GeyserSession s){return BedrockRelease149.desktop(s);}
+ public static void completion(GeyserSession s,boolean stack,boolean finished,ResourcePackClientResponsePacket p,SessionLoadResourcePacksEventImpl e){
+   if(s==null)return;accepted.remove(s);
+   if(!Boolean.getBoolean(FLAG)||!stack||!finished||p==null||p.getStatus()!=ResourcePackClientResponsePacket.Status.COMPLETED||e==null)return;
+   try{
+    if(target(s)&&base(e.resourcePacks())&&ground(e.resourcePacks()))accepted.add(s);
+   }catch(RuntimeException|LinkageError denied){/* fail closed */}
+ }
+ public static boolean ready(GeyserSession s){return Boolean.getBoolean(FLAG)&&BedrockRelease149.desktop(s)&&BedrockRelease149.usable(s)&&accepted.contains(s);}
+}

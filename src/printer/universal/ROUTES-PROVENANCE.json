@@ -1,0 +1,319 @@
+[
+  {
+    "game": "26.1",
+    "fork": "sakura",
+    "mod": "litematica_printer",
+    "version": "3.2.2",
+    "upstreamId": "clpyvKQr",
+    "upstreamPin": "883ab4d362d9c92466fddc0b36f78ab252ccd6056578decb185e239eca8a9cd144ed4250991b94a6663ee181dc740fc83cc69573e3ba3d0a9cac4a7a3989e422",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/guides/Guide.class": "17DCFF6269954A6FE5918E1702F9422308C61E30582CC7FF6EF3AA00F3C963CE",
+      "me/aleksilassila/litematica/printer/guides/placement/PlacementGuide.class": "B6357A72BBF4EDB9272CE86AF5AF6CF064E7BE252933EC8B6D09BEE779E1AEB5"
+    },
+    "originalCompanionSha256": "39AC5B625A17954FF3ECEA866E1CD1FBCC75AAD534F0F1E4E28A1A53D34DA05F"
+  },
+  {
+    "game": "26.1",
+    "fork": "sakura",
+    "mod": "litematica_printer",
+    "version": "3.2.2",
+    "upstreamId": "3lN1VDiY",
+    "upstreamPin": "0378e4778cebd1c2797acd9e440343b7508e95251b755cf6554837ead48a326c5b6a006ce13b6cedad0c6046ec6a8ae5d475d0c14ce433b768b9ed35816fdf26",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/guides/Guide.class": "17DCFF6269954A6FE5918E1702F9422308C61E30582CC7FF6EF3AA00F3C963CE",
+      "me/aleksilassila/litematica/printer/guides/placement/PlacementGuide.class": "B6357A72BBF4EDB9272CE86AF5AF6CF064E7BE252933EC8B6D09BEE779E1AEB5"
+    },
+    "originalCompanionSha256": "39AC5B625A17954FF3ECEA866E1CD1FBCC75AAD534F0F1E4E28A1A53D34DA05F"
+  },
+  {
+    "game": "26.1.1",
+    "fork": "sakura",
+    "mod": "litematica_printer",
+    "version": "3.2.2",
+    "upstreamId": "clpyvKQr",
+    "upstreamPin": "883ab4d362d9c92466fddc0b36f78ab252ccd6056578decb185e239eca8a9cd144ed4250991b94a6663ee181dc740fc83cc69573e3ba3d0a9cac4a7a3989e422",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/guides/Guide.class": "17DCFF6269954A6FE5918E1702F9422308C61E30582CC7FF6EF3AA00F3C963CE",
+      "me/aleksilassila/litematica/printer/guides/placement/PlacementGuide.class": "B6357A72BBF4EDB9272CE86AF5AF6CF064E7BE252933EC8B6D09BEE779E1AEB5"
+    },
+    "originalCompanionSha256": "C01D5B3728E41DEEEFDADDC46258A89C3D5AAB9793088AF5621E2FBD1CD94D13"
+  },
+  {
+    "game": "26.1.2",
+    "fork": "sakura",
+    "mod": "litematica_printer",
+    "version": "3.2.2",
+    "upstreamId": "clpyvKQr",
+    "upstreamPin": "883ab4d362d9c92466fddc0b36f78ab252ccd6056578decb185e239eca8a9cd144ed4250991b94a6663ee181dc740fc83cc69573e3ba3d0a9cac4a7a3989e422",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/guides/Guide.class": "17DCFF6269954A6FE5918E1702F9422308C61E30582CC7FF6EF3AA00F3C963CE",
+      "me/aleksilassila/litematica/printer/guides/placement/PlacementGuide.class": "B6357A72BBF4EDB9272CE86AF5AF6CF064E7BE252933EC8B6D09BEE779E1AEB5"
+    },
+    "originalCompanionSha256": "E1BF3F4CD8C9C251BC763D2B2B44427B2C203E203695B2150D5C184665B9145C"
+  },
+  {
+    "game": "26.2",
+    "fork": "sakura",
+    "mod": "litematica_printer",
+    "version": "3.2.2",
+    "upstreamId": "7l7ihnI0",
+    "upstreamPin": "87d9f327ea0a20e16c1852a32a5aa4a588719f94c1fd7f31e10c1aa7fb49237e9099f3b2802141e705809479e69d6d1915ea30fa2839be846e2bc775fd29b3b6",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/guides/Guide.class": "17DCFF6269954A6FE5918E1702F9422308C61E30582CC7FF6EF3AA00F3C963CE",
+      "me/aleksilassila/litematica/printer/guides/placement/PlacementGuide.class": "B6357A72BBF4EDB9272CE86AF5AF6CF064E7BE252933EC8B6D09BEE779E1AEB5"
+    },
+    "originalCompanionSha256": "2BE8DF4CD79BF3ACB58E2773E732498E7F4195A7BE9A066741127B98821C6A7F"
+  },
+  {
+    "game": "26.3",
+    "fork": "sakura",
+    "mod": "litematica_printer",
+    "version": "3.2.3",
+    "upstreamId": "gnQ8CGTG",
+    "upstreamPin": "cb93b7164e1229df4b0d262f984354a4c956a41967c6a0327318f5634dd9ed31e643320fa3e993e1d42cfac1d0e091a9fa7eb2f5842f7b7bf399f719a65795ba",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/guides/Guide.class": "17DCFF6269954A6FE5918E1702F9422308C61E30582CC7FF6EF3AA00F3C963CE",
+      "me/aleksilassila/litematica/printer/guides/placement/PlacementGuide.class": "13FEE119ACE030C4E1382EAA22411090DB9DA0D0C5B61D9A98A8CF2E865FC329"
+    },
+    "originalCompanionSha256": "3FD76917C31764D2869D0C986366506052A7BF6B569C81A598757BD93F954378"
+  },
+  {
+    "game": "26.3",
+    "fork": "sakura",
+    "mod": "litematica_printer",
+    "version": "3.2.2",
+    "upstreamId": "puygNuXW",
+    "upstreamPin": "f916250afdff5c87eabdeecce2de533be1bad731f7e9db9c511b6987c4fc1976242e2fe62a9ac45eb0a98e12390d5b8f0106e764845ad19f5dd9089351411e88",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/guides/Guide.class": "17DCFF6269954A6FE5918E1702F9422308C61E30582CC7FF6EF3AA00F3C963CE",
+      "me/aleksilassila/litematica/printer/guides/placement/PlacementGuide.class": "13FEE119ACE030C4E1382EAA22411090DB9DA0D0C5B61D9A98A8CF2E865FC329"
+    },
+    "originalCompanionSha256": "3FD76917C31764D2869D0C986366506052A7BF6B569C81A598757BD93F954378"
+  },
+  {
+    "game": "26.4",
+    "fork": "sakura",
+    "mod": "litematica_printer",
+    "version": "3.2.3",
+    "upstreamId": "vbH80yTd",
+    "upstreamPin": "9488dd97d640046553af60b82d557558f6135ad7e323156c4288e3d08139b0bcb99dc7727bd1c7d44e260f26f9023e953cc3ac04d713bd08b28b795054957f9f",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/guides/Guide.class": "17DCFF6269954A6FE5918E1702F9422308C61E30582CC7FF6EF3AA00F3C963CE",
+      "me/aleksilassila/litematica/printer/guides/placement/PlacementGuide.class": "13FEE119ACE030C4E1382EAA22411090DB9DA0D0C5B61D9A98A8CF2E865FC329"
+    },
+    "originalCompanionSha256": "EAE55A305AE0800AAC95AD8131E534E6416EE76467779EAAB6614EE15A44704B"
+  },
+  {
+    "game": "26.4",
+    "fork": "sakura",
+    "mod": "litematica_printer",
+    "version": "3.2.3",
+    "upstreamId": "hTDboJIa",
+    "upstreamPin": "ec0a5d97773f33221d0c7b3c2f541a2ae51ceff3692f524927b877880c76c3c1b49e638edd2edba01597fd81ee0b48e436c070296337708d2b29f6c62c2b5dbe",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/guides/Guide.class": "17DCFF6269954A6FE5918E1702F9422308C61E30582CC7FF6EF3AA00F3C963CE",
+      "me/aleksilassila/litematica/printer/guides/placement/PlacementGuide.class": "13FEE119ACE030C4E1382EAA22411090DB9DA0D0C5B61D9A98A8CF2E865FC329"
+    },
+    "originalCompanionSha256": "EAE55A305AE0800AAC95AD8131E534E6416EE76467779EAAB6614EE15A44704B"
+  },
+  {
+    "game": "26.4.1",
+    "fork": "sakura",
+    "mod": "litematica_printer",
+    "version": "3.2.3",
+    "upstreamId": "hTDboJIa",
+    "upstreamPin": "ec0a5d97773f33221d0c7b3c2f541a2ae51ceff3692f524927b877880c76c3c1b49e638edd2edba01597fd81ee0b48e436c070296337708d2b29f6c62c2b5dbe",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/guides/Guide.class": "17DCFF6269954A6FE5918E1702F9422308C61E30582CC7FF6EF3AA00F3C963CE",
+      "me/aleksilassila/litematica/printer/guides/placement/PlacementGuide.class": "13FEE119ACE030C4E1382EAA22411090DB9DA0D0C5B61D9A98A8CF2E865FC329"
+    },
+    "originalCompanionSha256": "4DA9A673768A8E195BE4741DEC363EB362C78FDC26B9FBEB8FA45BB26C5FA741"
+  },
+  {
+    "game": "26.1",
+    "fork": "fourth",
+    "mod": "litematica-printer",
+    "version": "1.2.0+26.1.2",
+    "upstreamId": "WqseV7wg",
+    "upstreamPin": "7520da566acc009f4643a86b55426c26d3f451f31a466aa29892ab5b8681cbf291c32b09d8f0cd07969e20d88355475d5a4293592bc504cc3aaa9d218d8ba09c",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/handler/handlers/Print.class": "EDA56CE4E37FBCABA95531D702EBAA76A108C74C0209CEB2FBADAAFB3CB8AC99"
+    },
+    "originalCompanionSha256": "977872630672223592E7B8B93079C25FC0956E55C31B1793406BA1AD0CC931DD"
+  },
+  {
+    "game": "26.1.1",
+    "fork": "fourth",
+    "mod": "litematica-printer",
+    "version": "1.2.0+26.1.2",
+    "upstreamId": "WqseV7wg",
+    "upstreamPin": "7520da566acc009f4643a86b55426c26d3f451f31a466aa29892ab5b8681cbf291c32b09d8f0cd07969e20d88355475d5a4293592bc504cc3aaa9d218d8ba09c",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/handler/handlers/Print.class": "EDA56CE4E37FBCABA95531D702EBAA76A108C74C0209CEB2FBADAAFB3CB8AC99"
+    },
+    "originalCompanionSha256": "8A752397FDA57FCADAEC6A89BF09D16802C8B84E542EE054B767612296FF69FC"
+  },
+  {
+    "game": "26.1.2",
+    "fork": "fourth",
+    "mod": "litematica-printer",
+    "version": "1.2.0+26.1.2",
+    "upstreamId": "WqseV7wg",
+    "upstreamPin": "7520da566acc009f4643a86b55426c26d3f451f31a466aa29892ab5b8681cbf291c32b09d8f0cd07969e20d88355475d5a4293592bc504cc3aaa9d218d8ba09c",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/handler/handlers/Print.class": "EDA56CE4E37FBCABA95531D702EBAA76A108C74C0209CEB2FBADAAFB3CB8AC99"
+    },
+    "originalCompanionSha256": "B8F0DFA8242B6B5F32F35DD3C59109F3DADD69C24529ACD878C864F7E239E634"
+  },
+  {
+    "game": "26.2",
+    "fork": "fourth",
+    "mod": "litematica-printer",
+    "version": "1.2.0+26.2",
+    "upstreamId": "gky3pKDF",
+    "upstreamPin": "bd35935f5bca58a4be3e1b9ea416abf09490e6ee3274cb9bc2c05b11593690e4e83047a39c7ed6ef85ed238810f1602e7a06735fb124f6ae22268d904bf6ac8a",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/handler/handlers/Print.class": "EDA56CE4E37FBCABA95531D702EBAA76A108C74C0209CEB2FBADAAFB3CB8AC99"
+    },
+    "originalCompanionSha256": "B9EC085537A797485BA2CD3627A56DAFA5BC30D656F1A0831B4BBDBE69521E5E"
+  },
+  {
+    "game": "26.3",
+    "fork": "fourth",
+    "mod": "litematica-printer",
+    "version": "1.2.0+26.3",
+    "upstreamId": "FmL7Xd14",
+    "upstreamPin": "d8c14fda6664c6f25ea49814a0313362367def8f166d1af7d244186afefb28d7d5e79ee48804fb11e474acbae84e4c36e77fefccc822bd0c326a10477d9096a2",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/handler/handlers/Print.class": "EDA56CE4E37FBCABA95531D702EBAA76A108C74C0209CEB2FBADAAFB3CB8AC99"
+    },
+    "originalCompanionSha256": "87A2480D11A99A4D77F5A031400F571D5436BFDC7D21D06AEF4798BC41038DC6"
+  },
+  {
+    "game": "26.4",
+    "fork": "fourth",
+    "mod": "litematica-printer",
+    "version": "1.2.0+26.4",
+    "upstreamId": "SXDpJYUm",
+    "upstreamPin": "a0762b05a395153497745ac8255d873679624c5a21bfdfb2fe1e4695ab8b1323decf679136aef6e00c0b1d8403e265d458a7b5f46a39bde359c3852be034a63e",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/handler/handlers/Print.class": "EDA56CE4E37FBCABA95531D702EBAA76A108C74C0209CEB2FBADAAFB3CB8AC99"
+    },
+    "originalCompanionSha256": "25525C1FF3BFB6AD552716E99331CA48F9A46637E90BF7427A41F92835028FCD"
+  },
+  {
+    "game": "26.4",
+    "fork": "fourth",
+    "mod": "litematica-printer",
+    "version": "1.2.0+26.4.1",
+    "upstreamId": "a7SqUMSb",
+    "upstreamPin": "875381ac0987e5cf462dc1574455deb1e9e91fed083583e98b9fbd64b9f4755d7f0baec022e642606e82da2acf679377ca3989d3d23da357ea6094c729bf9a51",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/handler/handlers/Print.class": "EDA56CE4E37FBCABA95531D702EBAA76A108C74C0209CEB2FBADAAFB3CB8AC99"
+    },
+    "originalCompanionSha256": "25525C1FF3BFB6AD552716E99331CA48F9A46637E90BF7427A41F92835028FCD"
+  },
+  {
+    "game": "26.4.1",
+    "fork": "fourth",
+    "mod": "litematica-printer",
+    "version": "1.2.0+26.4.1",
+    "upstreamId": "a7SqUMSb",
+    "upstreamPin": "875381ac0987e5cf462dc1574455deb1e9e91fed083583e98b9fbd64b9f4755d7f0baec022e642606e82da2acf679377ca3989d3d23da357ea6094c729bf9a51",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/handler/handlers/Print.class": "EDA56CE4E37FBCABA95531D702EBAA76A108C74C0209CEB2FBADAAFB3CB8AC99"
+    },
+    "originalCompanionSha256": "448A01DABF7006910D1B7A37A43A54805ECDEE9AD2E4D46FE13E91C41927953A"
+  },
+  {
+    "game": "26.1",
+    "fork": "k1nse",
+    "mod": "litematica-printer",
+    "version": "1.1.0+261220",
+    "upstreamId": "26.1.2",
+    "upstreamPin": "cf5c848c22849c0afdc20dfde0afa1aeaeb0bd77c5fcc847e1676c8d781bc789",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/handler/handlers/PrintHandler.class": "63D5C0749C36CAE330035F59949E37EBC9D1B992D7F0C3852D189EF6411B25E3",
+      "me/aleksilassila/litematica/printer/utils/InventoryUtils.class": "8F6C6F0C93ED8B53A84CE9D3C4E70E8214C937765928A11D913E2109BAAA22A9"
+    },
+    "originalCompanionSha256": "C01543F9828EFFA9BB186BA7D733487DF85675644F1B13D0060E1E39958BC257"
+  },
+  {
+    "game": "26.1.1",
+    "fork": "k1nse",
+    "mod": "litematica-printer",
+    "version": "1.1.0+261220",
+    "upstreamId": "26.1.2",
+    "upstreamPin": "cf5c848c22849c0afdc20dfde0afa1aeaeb0bd77c5fcc847e1676c8d781bc789",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/handler/handlers/PrintHandler.class": "63D5C0749C36CAE330035F59949E37EBC9D1B992D7F0C3852D189EF6411B25E3",
+      "me/aleksilassila/litematica/printer/utils/InventoryUtils.class": "8F6C6F0C93ED8B53A84CE9D3C4E70E8214C937765928A11D913E2109BAAA22A9"
+    },
+    "originalCompanionSha256": "E23ACC18C2FBDCAA1F24CCD7B41E3AE5EBB824F6B29626DF0A1CA0EA34762C48"
+  },
+  {
+    "game": "26.1.2",
+    "fork": "k1nse",
+    "mod": "litematica-printer",
+    "version": "1.1.0+261220",
+    "upstreamId": "26.1.2",
+    "upstreamPin": "cf5c848c22849c0afdc20dfde0afa1aeaeb0bd77c5fcc847e1676c8d781bc789",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/handler/handlers/PrintHandler.class": "63D5C0749C36CAE330035F59949E37EBC9D1B992D7F0C3852D189EF6411B25E3",
+      "me/aleksilassila/litematica/printer/utils/InventoryUtils.class": "8F6C6F0C93ED8B53A84CE9D3C4E70E8214C937765928A11D913E2109BAAA22A9"
+    },
+    "originalCompanionSha256": "C2B39B858FCF6F56662D235C6D2AF737CAEC866633D4DFB57E8CE5C992C17550"
+  },
+  {
+    "game": "26.2",
+    "fork": "k1nse",
+    "mod": "litematica-printer",
+    "version": "1.1.0+261220",
+    "upstreamId": "26.2",
+    "upstreamPin": "cf5c848c22849c0afdc20dfde0afa1aeaeb0bd77c5fcc847e1676c8d781bc789",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/handler/handlers/PrintHandler.class": "63D5C0749C36CAE330035F59949E37EBC9D1B992D7F0C3852D189EF6411B25E3",
+      "me/aleksilassila/litematica/printer/utils/InventoryUtils.class": "805A297B18CD30ED83839725864EB6A21E7E6C86351BF4798781C423AAA3D72C"
+    },
+    "originalCompanionSha256": "A358AB5AD1417931088ACFB516DE84FC55D163B2B881B699C06F8A6E9D946A70"
+  },
+  {
+    "game": "26.3",
+    "fork": "k1nse",
+    "mod": "litematica-printer",
+    "version": "1.1.0+261220",
+    "upstreamId": "26.3",
+    "upstreamPin": "cf5c848c22849c0afdc20dfde0afa1aeaeb0bd77c5fcc847e1676c8d781bc789",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/handler/handlers/PrintHandler.class": "63D5C0749C36CAE330035F59949E37EBC9D1B992D7F0C3852D189EF6411B25E3",
+      "me/aleksilassila/litematica/printer/utils/InventoryUtils.class": "805A297B18CD30ED83839725864EB6A21E7E6C86351BF4798781C423AAA3D72C"
+    },
+    "originalCompanionSha256": "9EFB9C6A53586D0E683CBE52DC24ADDFE343B830B3F8AF70D0C2574CEB3F97B7"
+  },
+  {
+    "game": "26.1.2",
+    "fork": "john",
+    "mod": "litematica-printer",
+    "version": "0.9.2",
+    "upstreamId": "26.1.2",
+    "upstreamPin": "e81256ebc0231b2863730c5e3263d2d8857d45bc3920d22682c75a51e8d5a7d4",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/handler/handlers/print/PrintPlacementExecutor.class": "E7404EF03329B323D94AAA4BE27FCA8B0B90121B00FC48984A40B2B7421136B0",
+      "me/aleksilassila/litematica/printer/utils/InventoryUtils.class": "8FD9A2B0DC298614205AFAE526FA17E972EFBE18B67532E608E07AF5C39A9C71"
+    },
+    "originalCompanionSha256": "A1DBC0016493CBBE60330C7D2A8F9BB206CBCB0D00ADFA9AA02FE1C8387D3DFF"
+  },
+  {
+    "game": "26.3",
+    "fork": "john",
+    "mod": "litematica-printer",
+    "version": "0.9.2",
+    "upstreamId": "26.3",
+    "upstreamPin": "6a3d427a502ae2c7e5ddb56c08613876167939d01276ea0246b2bbfc151fffd1",
+    "targetClassSha256": {
+      "me/aleksilassila/litematica/printer/handler/handlers/print/PrintPlacementExecutor.class": "267FA7BD537C9339EF8D56198664589E40C6E9A6FE433CF25E7CE3D641A06068",
+      "me/aleksilassila/litematica/printer/utils/InventoryUtils.class": "46D136A00FE6B051E2A64014335C8D058A8C2A9970A1DE0436F616BE03F4C8F8"
+    },
+    "originalCompanionSha256": "3ABC2FFE86E2D7311F2F3C3D7BA1C340714741C8B9F213656A58D8EA77943A71"
+  }
+]

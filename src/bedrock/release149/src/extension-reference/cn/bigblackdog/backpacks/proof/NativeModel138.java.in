@@ -1,0 +1,151 @@
+package cn.bigblackdog.backpacks.proof;
+import java.nio.file.*;
+import java.security.MessageDigest;
+import java.util.*;
+import java.util.concurrent.*;
+import org.cloudburstmc.nbt.NbtMap;
+import org.geysermc.event.PostOrder;
+import org.geysermc.event.subscribe.Subscribe;
+import org.geysermc.geyser.api.connection.GeyserConnection;
+import org.geysermc.geyser.api.extension.Extension;
+import org.geysermc.geyser.api.pack.*;
+import org.geysermc.geyser.api.pack.option.PriorityOption;
+import org.geysermc.geyser.api.event.bedrock.*;
+import org.geysermc.geyser.api.event.lifecycle.GeyserDefineEntityPropertiesEvent;
+import org.geysermc.geyser.api.entity.property.type.GeyserIntEntityProperty;
+import org.geysermc.geyser.api.network.AuthType;
+import org.geysermc.geyser.api.util.Identifier;
+import org.geysermc.geyser.inventory.GeyserItemStack;
+import org.geysermc.geyser.session.GeyserSession;
+import org.geysermc.geyser.session.WearNative138;
+import org.geysermc.api.util.BedrockPlatform;
+import org.geysermc.mcprotocollib.protocol.data.game.item.component.DataComponentTypes;
+import org.geysermc.geyser.item.Items;
+import org.geysermc.mcprotocollib.protocol.data.game.entity.EquipmentSlot;
+import org.geysermc.mcprotocollib.protocol.data.game.item.component.Equippable;
+
+public final class NativeModel138 implements Extension {
+ static final String FLAG="dogbackpacks.wear138.nativeModel", XUID="dogbackpacks.wear138.xuid";
+ static final UUID BASE=UUID.fromString("@@ASSET_013@@"), MODEL_PACK=UUID.fromString("@@ASSET_008@@");
+ static final byte[] BASE_SHA=HexFormat.of().parseHex("b7f5aed5f29224d7488aeb28e8d27ff75a0b411b08b8eb907dddcaf26e9d50d4");
+ static final byte[] MODEL_SHA=HexFormat.of().parseHex("2bb86d3856f40ed72dc670097327605d8f37ba528e4f84fa09ce32d0683d822e");
+ static final Set<Integer> SUPPORTED=Set.of(2168,2169,2193,2225,2259);
+ static final String FILE="dbp-native-model-r8.mcpack", ITEM="ce:external/@@ASSET_010@@";
+ static final String JAVA_MODEL="dogbackpacks:backpack/netherite", BODY_PROPERTY="native_ordinary138";
+ static final int CHEST_SLOT=6;
+ final Set<GeyserConnection> negotiated=Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap<>()));
+ volatile GeyserIntEntityProperty property;
+ static boolean selected(boolean enabled,String expected,GeyserConnection c){
+   return enabled&&expected!=null&&expected.matches("[0-9]{12,20}")&&c!=null&&c.protocolVersion()==2259&&c.platform()==BedrockPlatform.WIN32&&expected.equals(c.xuid());
+ }
+ static boolean exact(ResourcePack q,UUID id,byte[] sha){
+   if(q==null||!q.uuid().equals(id))return false;
+   var v=q.manifest().header().version();
+   return v.major()==1&&v.minor()==0&&v.patch()==0&&MessageDigest.isEqual(q.codec().sha256(),sha);
+ }
+ static ResourcePack read(Path file)throws Exception{
+   if(!Files.isRegularFile(file,LinkOption.NOFOLLOW_LINKS)||Files.size(file)>65536)return null;
+   var pack=ResourcePack.create(PackCodec.path(file));
+   return exact(pack,MODEL_PACK,MODEL_SHA)?pack:null;
+ }
+ static boolean offer(SessionLoadResourcePacksEvent e,ResourcePack pack){
+   if(!exact(pack,MODEL_PACK,MODEL_SHA))return false;
+   var stack=e.resourcePacks();
+   if(stack.stream().anyMatch(p->MODEL_PACK.equals(p.uuid()))||stack.stream().noneMatch(p->exact(p,BASE,BASE_SHA)))return false;
+   e.register(pack,PriorityOption.HIGHEST);
+   return true;
+ }
+ boolean enabled(){return Boolean.getBoolean(FLAG);}
+ @Subscribe
+ public void define(GeyserDefineEntityPropertiesEvent e){
+   if(enabled())property=e.registerIntegerProperty(Identifier.of("minecraft","player"),Identifier.of("dogbackpacks",BODY_PROPERTY),0,6,0);
+ }
+ @Subscribe(postOrder=PostOrder.LAST)
+ public void prepare(SessionLoadResourcePacksEvent e) {
+   if(!enabled())return;
+   try{
+     if(!selected(true,System.getProperty(XUID),e.connection()))return;
+     if(offer(e,read(dataFolder().resolve(FILE)))){
+       negotiated.add(e.connection());
+       logger().info("Native backpack model r8 offered to the configured tester; original model retained.");
+     }
+   }catch(Exception|LinkageError failure){logger().warning("Native backpack model r8 stayed off: "+failure.getClass().getSimpleName());}
+ }
+ static boolean undyed(NbtMap all){
+   if(!(all!=null&&all.get("dogbackpacks_basic") instanceof NbtMap bag))return false;
+   if(!Integer.valueOf(3).equals(bag.get("format"))||!Integer.valueOf(81).equals(bag.get("slots"))||
+      !"NETHERITE".equals(bag.get("tier"))||!"UNDYED".equals(bag.get("color"))||
+      !(bag.get("revision") instanceof Long rev)||rev<0||!(bag.get("instance") instanceof String id))return false;
+   try{if(!UUID.fromString(id).toString().equalsIgnoreCase(id))return false;}catch(IllegalArgumentException bad){return false;}
+   return colorClear(bag,"dye_main")&&colorClear(bag,"dye_trim");
+ }
+ static boolean colorClear(NbtMap bag,String key){return !bag.containsKey(key)||Integer.valueOf(-1).equals(bag.get(key));}
+ static boolean exactAccount(GeyserSession s,String xuid){
+   return s!=null&&s.remoteServer()!=null&&s.remoteServer().authType()==AuthType.FLOODGATE&&s.javaUuid()!=null&&
+       new UUID(0L,Long.parseLong(xuid)).equals(s.javaUuid());
+ }
+ enum Stage {
+   JOIN_EVENT, WRONG_SESSION, NO_EVENT_LOOP, PLAYER_NOT_READY, NO_PLAYER_PROPERTY, SCHEMA_MISMATCH, PACK_NOT_COMPLETED,
+   LOGIN_NOT_READY, EMPTY_CHEST, WRONG_BASE_ITEM, WRONG_JAVA_MODEL, DATA_ABSENT,
+   NOT_ORDINARY_UNDYED, WRONG_EQUIPMENT_SLOT, WRONG_BEDROCK_MAPPING, INSPECTION_ERROR, UPDATE_ERROR, READY, RESET
+ }
+ static boolean chest(Equippable e){return e!=null&&e.slot()==EquipmentSlot.CHESTPLATE;}
+ Stage inspect(GeyserSession s,GeyserItemStack stack){
+   if(stack==null||stack.isEmpty())return Stage.EMPTY_CHEST;
+   if(stack.getAmount()!=1||stack.getJavaId()!=Items.NETHERITE_INGOT.javaId())return Stage.WRONG_BASE_ITEM;
+   var key=stack.getComponent(DataComponentTypes.ITEM_MODEL);
+   if(key==null||!key.asString().equals(JAVA_MODEL))return Stage.WRONG_JAVA_MODEL;
+   var tag=stack.getComponent(DataComponentTypes.CUSTOM_DATA);
+   if(tag==null||!tag.containsKey("dogbackpacks_basic"))return Stage.DATA_ABSENT;
+   if(!undyed(tag))return Stage.NOT_ORDINARY_UNDYED;
+   if(!chest(stack.getComponent(DataComponentTypes.EQUIPPABLE)))return Stage.WRONG_EQUIPMENT_SLOT;
+   var data=org.geysermc.geyser.translator.item.ItemTranslator.getBedrockItemDefinition(s,stack);
+   return data!=null&&ITEM.equals(data.getIdentifier())?Stage.READY:Stage.WRONG_BEDROCK_MAPPING;
+ }
+ void notice(Stage reason){logger().info("Native backpack model r8 stage="+reason.name());}
+ @Subscribe
+ public void admitted(SessionJoinEvent e){
+   if(!enabled()||!(e.connection() instanceof GeyserSession s)||!negotiated.remove(s))return;
+   try{
+     notice(Stage.JOIN_EVENT);
+     String expected=System.getProperty(XUID);
+     // This exact installed Floodgate path authenticates/joins after the client Completed
+     // resource stack; never infer confirmation for online/other proxy auth modes.
+     if(!selected(true,expected,s)||!exactAccount(s,expected)){notice(Stage.WRONG_SESSION);return;}
+     if(s.getTickEventLoop()==null){notice(Stage.NO_EVENT_LOOP);return;}
+     final Watch task=new Watch(s);
+     task.timer=s.getTickEventLoop().scheduleWithFixedDelay(task,0,100,TimeUnit.MILLISECONDS);
+   }catch(RuntimeException|LinkageError denied){notice(Stage.INSPECTION_ERROR);}
+ }
+ private final class Watch implements Runnable {
+   final GeyserSession session;
+   ScheduledFuture<?> timer;
+   boolean sent,configured;
+   final EnumSet<Stage> reported=EnumSet.noneOf(Stage.class);
+   Watch(GeyserSession s){session=s;}
+   void once(Stage stage){if(reported.add(stage))notice(stage);}
+   @Override public void run(){
+     if(session.isClosed()){if(timer!=null)timer.cancel(false);return;}
+     var self=session.getPlayerEntity();var prop=property;
+     if(self==null||!self.isValid()||!Objects.equals(session.javaUuid(),self.uuid())||self.bedrockDefinition()==null){once(Stage.PLAYER_NOT_READY);return;}
+     if(prop==null){once(Stage.NO_PLAYER_PROPERTY);return;}
+     if(self.getPropertyManager()==null||!self.bedrockDefinition().registeredProperties().getProperties().contains(prop)){once(Stage.SCHEMA_MISMATCH);return;}
+     if(!WearNative138.ready(session)){once(Stage.PACK_NOT_COMPLETED);return;}
+     Stage state=Stage.LOGIN_NOT_READY;
+     try {
+       if(enabled()&&session.isLoggedIn()&&session.isSpawned()&&session.getPlayerInventory()!=null)
+          state=inspect(session,session.getPlayerInventory().getItem(CHEST_SLOT));
+     } catch(RuntimeException|LinkageError ignored) {state=Stage.INSPECTION_ERROR;}
+     boolean next=state==Stage.READY;
+     if(!next){once(state);WearNative138.appearance(session,false);}
+     if(configured&&next==sent){if(next)WearNative138.appearance(session,true);return;}
+     try {
+       int value=next?6:0; // Other five assets are prepared only; never selected by this build.
+       self.updatePropertiesBatched(batch->batch.update(prop,value),true);
+       if(next){once(Stage.READY);WearNative138.appearance(session,true);}
+       else if(sent)once(Stage.RESET);
+       configured=true;sent=next;
+     } catch(RuntimeException|LinkageError ignored) {WearNative138.appearance(session,false);once(Stage.UPDATE_ERROR);}
+   }
+ }
+}

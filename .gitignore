@@ -23,3 +23,24 @@
 /printer-compat/build/
 /printer-compat/dist/
 /printer-compat/cache-inputs/
+
+/src/printer/build/
+/src/printer/dist/
+/src/printer/cache-inputs/
+
+# Runtime and build outputs; editable licensed asset ZIPs are intentionally tracked.
+**/classes/
+**/.gradle/
+**/build/
+**/dist/
+*.class
+*.jar
+*.mcpack
+*.mcaddon
+*.cedata
+*.jks
+*.pfx
+*.p12
+**/server.properties
+**/playerdata/
+**/worlds/

@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "id": "dogbackpacks_printer_companion",
+  "version": "0.2.3",
+  "name": "DogBackpacks Printer Companion",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "work.jzrxh.dogbackpacks.printer.UniversalInitializer"
+    ]
+  },
+  "mixins": [
+    "dogbackpacks_printer_universal.mixins.json"
+  ],
+  "depends": {
+    "java": ">=25",
+    "fabricloader": ">=0.20.1",
+    "fabric-networking-api-v1": "*",
+    "minecraft": [
+      "=26.1",
+      "=26.1.1",
+      "=26.1.2",
+      "=26.2",
+      "=26.3",
+      "=26.4",
+      "=26.4.1"
+    ]
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "historicalJarSHA256": "F782BFAD77AF78FA358AB720771D90807F039BA19CBAEA0588E51BC4FB201EA4",
+  "exactRuntimeResources": [
+    "dogbackpacks_printer_routes.tsv",
+    "dogbackpacks_printer_universal.mixins.json",
+    "fabric.mod.json"
+  ],
+  "companionOnlyClassesInJar": 16,
+  "level": "source correspondence, not a reproduced build and no Fabric runtime check"
+}

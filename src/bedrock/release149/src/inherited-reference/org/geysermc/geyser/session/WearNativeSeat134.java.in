@@ -1,0 +1,189 @@
+package org.geysermc.geyser.session;
+
+import java.security.MessageDigest;
+import java.util.*;
+import org.cloudburstmc.math.vector.Vector3f;
+import org.cloudburstmc.protocol.bedrock.data.entity.*;
+import org.cloudburstmc.protocol.bedrock.packet.*;
+import org.geysermc.geyser.api.entity.property.type.GeyserFloatEntityProperty;
+import org.geysermc.geyser.api.entity.property.type.GeyserIntEntityProperty;
+import org.geysermc.geyser.api.pack.ResourcePack;
+import org.geysermc.geyser.entity.type.Entity;
+import org.geysermc.geyser.event.type.SessionLoadResourcePacksEventImpl;
+
+/** One pack-pinned, local-viewer-only native seat witness. No link suppression, new actor, or player equipment. */
+public final class WearNativeSeat134 {
+ static final String FLAG="dogbackpacks.wear134.nativeSeat";
+ static final String VIEWER="dogbackpacks.wear134.viewer";
+ // Independent, local-only probe for Bedrock's actual body-to-vehicle flag; no seat angular range offsets.
+ static final String BODY_YAW="dogbackpacks.wear135.lockBodyYaw";
+ static final EntityFlag BODY_LOCK=EntityFlag.BODY_ROTATION_LOCKED_TO_VEHICLE;
+ static final String TYPE="net.momirealms.craftengine.bedrock.geyser.entity.display.GeyserModelDisplayEntity";
+ static final UUID PACK=UUID.fromString("@@ASSET_013@@");
+ static final byte[] SHA=HexFormat.of().parseHex("b7f5aed5f29224d7488aeb28e8d27ff75a0b411b08b8eb907dddcaf26e9d50d4");
+ static final float REAR=-.325f, SIGNAL=.00005f;
+ static final int[] WORN={1320,1322,1324,1326,1328,1330};
+ record Layout(int x,int w,int shape){}
+ static final class Witness {
+   final WearIdentity114.Identity claim;
+   final long runtime;
+   final Layout layout;
+   int shape=-1;
+   float x=Float.NaN,w=Float.NaN;
+   Vector3f stockSeat;
+   boolean armed;
+   boolean bodyLockSent;
+   EnumMap<EntityFlag,Boolean> lastStockFlags;
+   Witness(WearIdentity114.Identity mark,long id,Layout fields){claim=mark;runtime=id;layout=fields;}
+ }
+ // State does not retain session or entity objects. Only the one configured viewer may enter.
+ private static final Map<GeyserSession,Witness> STATES=Collections.synchronizedMap(new WeakHashMap<>());
+ private static final Set<GeyserSession> READY=Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap<>()));
+
+ static boolean packOk(ResourcePack pack){
+   if(pack==null)return false;
+   var h=pack.manifest().header();var v=h.version();
+   return PACK.equals(h.uuid())&&v.major()==1&&v.minor()==0&&v.patch()==0&&MessageDigest.isEqual(SHA,pack.codec().sha256());
+ }
+ public static void completion(GeyserSession s,boolean sent,boolean finished,ResourcePackClientResponsePacket packet,SessionLoadResourcePacksEventImpl plan){
+   WearBody118.nativeCompletion(s,sent,finished,packet,plan);
+   if(!Boolean.getBoolean(FLAG)||!sent||!finished||s.isClosed()||plan==null||packet==null||
+       packet.getStatus()!=ResourcePackClientResponsePacket.Status.COMPLETED)return;
+   try{
+     var holder=plan.getPacks().get(PACK);
+     if(holder!=null&&packOk(holder.resourcePack()))READY.add(s);
+   }catch(RuntimeException|LinkageError bad){/* stock login still completes */}
+ }
+ static boolean verifyAuth(GeyserSession s){
+   var id=s.javaUuid();
+   return Boolean.getBoolean(FLAG)&&Boolean.getBoolean("dogbackpacks.wear114.identity")&&id!=null&&!s.isClosed()&&s.isLoggedIn()&&
+      id.toString().equalsIgnoreCase(System.getProperty(VIEWER,""))&&s.getTickEventLoop()!=null&&s.getTickEventLoop().inEventLoop()&&READY.contains(s);
+ }
+ static Layout layout(Entity actor) {
+   var def=actor.bedrockDefinition();
+   if(def==null||!"ce".equals(def.identifier().namespace())||!"item_display".equals(def.identifier().path()))return null;
+   return layout(def.registeredProperties().getProperties());
+ }
+ static Layout layout(List<? extends org.geysermc.geyser.api.entity.property.GeyserEntityProperty<?>> fields){
+   if(fields.size()!=32)return null;
+   int x=-1,w=-1,shape=-1;
+   for(int i=0;i<fields.size();i++){
+     var f=fields.get(i);
+     if(!"ce".equals(f.identifier().namespace()))continue;
+     switch(f.identifier().path()){
+       case "right_x" -> {if(x>=0||!(f instanceof GeyserFloatEntityProperty p)||p.min()>0||p.max()<SIGNAL)return null;x=i;}
+       case "right_w" -> {if(w>=0||!(f instanceof GeyserFloatEntityProperty p)||p.min()>-1||p.max()<1)return null;w=i;}
+       case "shape" -> {if(shape>=0||!(f instanceof GeyserIntEntityProperty))return null;shape=i;}
+     }
+   }
+   return x>=0&&w>=0&&shape>=0?new Layout(x,w,shape):null;
+ }
+ static boolean allowedShape(int s){return Arrays.binarySearch(WORN,s)>=0;}
+ static boolean ownSeat(Vector3f v){return v!=null&&Float.isFinite(v.getY())&&Math.abs(v.getY())<4f&&v.getX()==0&&v.getZ()==0;}
+ static Vector3f seat(Vector3f v){return Vector3f.from(0,v.getY(),REAR);}
+
+ // Transform one already-scoped packet, preserving all other fields and using the same packet for
+ // seat and signal. No synthesized packet; independent body flag handling is outside this routine.
+ static boolean patch(Witness st,boolean attached,boolean spawn,EntityDataMap data,EntityProperties props){
+   if(data==null||props==null)return false;
+   if(spawn)st.armed=false;
+   if(data.isFlagPresent(EntityFlag.RIDING)&&!data.getFlag(EntityFlag.RIDING))attached=false;
+   var f=props.getFloatProperties();
+   var i=props.getIntProperties();
+   int xPos=-1;
+   for(int n=0;n<f.size();n++){
+     var item=f.get(n);
+     if(item.getIndex()==st.layout.x){if(xPos>=0)return false;xPos=n;st.x=item.getValue();}
+     if(item.getIndex()==st.layout.w)st.w=item.getValue();
+   }
+   for(var item:i)if(item.getIndex()==st.layout.shape)st.shape=item.getValue();
+   Vector3f fresh=data.get(EntityDataTypes.SEAT_OFFSET);
+   if(fresh!=null){
+     if(!ownSeat(fresh)){st.armed=false;st.stockSeat=null;return false;}
+     st.stockSeat=fresh;
+   }
+   if(!attached){st.armed=false;st.stockSeat=null;return false;}
+   if(!allowedShape(st.shape)||!Float.isFinite(st.x)||st.x!=0f||st.w!=-1f||!ownSeat(st.stockSeat)){
+     // If a formerly scoped actor ceases to look like a backpack, restore the previous stock seat.
+     if(st.armed&&ownSeat(st.stockSeat)){
+       data.putType(EntityDataTypes.SEAT_OFFSET,st.stockSeat);
+       if(xPos<0&&Float.isFinite(st.x))f.add(new FloatEntityProperty(st.layout.x,st.x));
+     }
+     st.armed=false;
+     return false;
+   }
+   if(!st.armed||fresh!=null||spawn)data.putType(EntityDataTypes.SEAT_OFFSET,seat(st.stockSeat));
+   if(!st.armed||fresh!=null||spawn||xPos>=0){
+     var marked=new FloatEntityProperty(st.layout.x,SIGNAL);
+     if(xPos<0)f.add(marked);else f.set(xPos,marked);
+   }
+   st.armed=true;
+   return true;
+ }
+
+ /**
+  * Set just the engine's body-to-vehicle bit. Entity.updateBedrockMetadata can share its live flags
+  * map with the packet; clone it, never mutate the actor, and retain masking such as invisibility.
+  * Some stock packets carry only transform properties. When changing our bit on one of those, use
+  * the last complete flags snapshot for this single actor; no guessed/default flags on a cold path.
+  */
+ static void applyBodyYaw(Witness st,boolean eligible,EntityDataMap data){
+   if(data==null)return;
+   var flags=data.getFlags();
+   if(flags!=null)st.lastStockFlags=new EnumMap<>(flags);
+   if(!eligible&&!st.bodyLockSent)return;
+   var stock=st.lastStockFlags;
+   if(stock==null)return;
+   boolean stockLock=Boolean.TRUE.equals(stock.get(BODY_LOCK));
+   boolean lock=eligible||stockLock;
+   if(flags==null&&st.bodyLockSent==eligible)return;
+   if(stockLock!=lock||flags==null){
+     var copy=new EnumMap<>(stock);
+     copy.put(BODY_LOCK,lock);
+     data.putFlags(copy);
+   }
+   st.bodyLockSent=eligible;
+ }
+
+ public static boolean observe(GeyserSession s,BedrockPacket packet){
+   // Preserve all stock behavior, including old dormant wearer gates. This hook does not suppress anything new.
+   if(WearBody118.suppressSecondary(s,packet))return true;
+   if(!Boolean.getBoolean(FLAG))return false;
+   try{
+     if(!verifyAuth(s))return false;
+     if(packet instanceof ChangeDimensionPacket){STATES.remove(s);return false;}
+     var current=STATES.get(s);
+     if(packet instanceof RemoveEntityPacket removed){
+       if(current!=null&&current.runtime==removed.getUniqueEntityId())STATES.remove(s);
+       return false;
+     }
+     long id;EntityDataMap data;EntityProperties props;boolean spawn;
+     if(packet instanceof AddEntityPacket p){id=p.getRuntimeEntityId();data=p.getMetadata();props=p.getProperties();spawn=true;}
+     else if(packet instanceof SetEntityDataPacket p){id=p.getRuntimeEntityId();data=p.getMetadata();props=p.getProperties();spawn=false;}
+     else return false;
+     var owner=s.getPlayerEntity();
+     if(owner==null||!owner.isValid()||!s.javaUuid().equals(owner.uuid())||id==owner.geyserId())return false;
+     var actor=s.getEntityCache().getEntityByGeyserId(id);
+     if(actor==null||actor.getSession()!=s||!TYPE.equals(actor.getClass().getName()))return false;
+     var mark=WearIdentity114.claim(owner.uuid(),actor.uuid());
+     var vehicle=actor.getVehicle();
+     boolean yaw=Boolean.getBoolean(BODY_YAW);
+     if(mark==null||(vehicle!=null&&vehicle!=owner)){
+       // Only undo a bit previously appended to this very actor; never re-mark a different mount.
+       if(yaw&&current!=null&&current.runtime==id&&current.claim.carrier().equals(actor.uuid()))
+         applyBodyYaw(current,false,data);
+       return false;
+     }
+     if(current==null||current.runtime!=id||!current.claim.equals(mark)||spawn){
+       if(yaw&&!spawn&&current!=null&&current.runtime==id&&current.claim.carrier().equals(actor.uuid()))
+         applyBodyYaw(current,false,data);
+       var layout=layout(actor);if(layout==null)return false;
+       current=new Witness(mark,id,layout);STATES.put(s,current);
+     }
+     boolean attached=vehicle==owner&&actor.getFlag(EntityFlag.RIDING);
+     boolean seated=patch(current,attached,spawn,data,props);
+     if(yaw)applyBodyYaw(current,seated,data);
+   }catch(RuntimeException|LinkageError ignored){/* keep ordinary Geyser output in case of upstream changes */}
+   return false;
+ }
+}

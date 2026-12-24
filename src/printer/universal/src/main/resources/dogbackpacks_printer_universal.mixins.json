@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "package": "work.jzrxh.dogbackpacks.printer.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "plugin": "work.jzrxh.dogbackpacks.printer.PrinterMixinGate",
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -1,3 +1,5 @@
+> **Current source:** read [src](../src/README.md). The original paths below are retained as historical provenance, not build inputs.
+
 # 源码来源
 
 server/src/revisions 按来源存放，不能全部同时编译。版本指纹优先于文件修改时间。

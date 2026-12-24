@@ -1,0 +1,158 @@
+package org.geysermc.geyser.session;
+
+import java.nio.file.*;
+import java.security.MessageDigest;
+import java.util.*;
+import org.cloudburstmc.protocol.bedrock.packet.ResourcePackClientResponsePacket;
+import org.geysermc.geyser.GeyserImpl;
+import org.geysermc.geyser.api.pack.*;
+import org.geysermc.geyser.api.pack.option.PriorityOption;
+import org.geysermc.geyser.event.type.SessionLoadResourcePacksEventImpl;
+import org.geysermc.geyser.pack.ResourcePackHolder;
+
+/** Replaces only the exact, approved old per-session stack. Legacy proof view never reaches the download table. */
+public final class MergedBedrockPack146 {
+ static final String FLAG="dogbackpacks.pack146.unitedWin32Local", PATH="dogbackpacks.pack146.path";
+ static final String FILE="BigDog-Bedrock-Common-1.0.mcpack";
+ static final UUID PACK=UUID.fromString("@@ASSET_013@@");
+ static final UUID GEYSER=UUID.fromString("@@ASSET_004@@");
+ static final UUID BIGDOG=UUID.fromString("@@ASSET_019@@");
+ static final UUID CE=UUID.fromString("@@ASSET_013@@");
+ static final UUID POCKET=UUID.fromString("@@ASSET_005@@");
+ static final UUID GROUND=UUID.fromString("@@ASSET_011@@");
+ static final UUID R8=WearNative138.PACK, R10=WearNative138.PACK140, FUSED=WearNative138.FUSED_PACK, R15=WearNative138.SHELL_PACK;
+ static final byte[] HASH=HexFormat.of().parseHex("027d585fcf679b20088f82b3df7d219722acb849681e9e9a41f147e3c100245b");
+ static final int LIMIT=16*1024*1024;
+ static Map.Entry<UUID,byte[]> entry(UUID id,String hash){return Map.entry(id,HexFormat.of().parseHex(hash));}
+ static final Map<UUID,byte[]> INPUTS=Map.ofEntries(
+   entry(GEYSER,"ac53824c228ca9c330769611170a881b982ccf6d033b8c84d71d671d85b51f17"),
+   entry(BIGDOG,"92d46e0faf4d04760d1c15a6fa13217d5c88ee26c055d7bb9b3ca47500ce7ff6"),
+   entry(CE,"b7f5aed5f29224d7488aeb28e8d27ff75a0b411b08b8eb907dddCAF26E9D50D4"),
+   entry(POCKET,"cc4044352a1b13b1309a2c9bb625a5f120ef1017ec627fb148c2c909e555c8fb"),
+   entry(GROUND,"8d8e5bbbf7affce882ebf0d2bbde977600583d881d68d3b2fa8d88f2912fd9f9"),
+   entry(R8,"2bb86d3856f40ed72dc670097327605d8f37ba528e4f84fa09ce32d0683d822e"),
+   entry(R10,"e5a67a267e8c43d93645bdb6c90e242704303b4cc5f3fe8709b11b95b551aa81"),
+   entry(FUSED,"ac6fe38c644d353e032b7cba9f02676f9e7dc257cb1694c8ee7d16b9542016e7"),
+   entry(R15,"9b0f08508ff0071e4c426461f174bbe9191a5df952c3b0d12eee9f8bb6dc9c2c")
+ );
+ // Real equality only within this handler's plan. No value references the plan/session weak key.
+ record Witness(Map<UUID,ResourcePackHolder> old, ResourcePackHolder sent,ResourcePackHolder pocket,boolean integrated){}
+ static final Map<SessionLoadResourcePacksEventImpl,Witness> OFFERED=Collections.synchronizedMap(new WeakHashMap<>());
+ static final Set<SessionLoadResourcePacksEventImpl> COMPLETE=Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+ static boolean selected(GeyserSession s){
+   return (WearNative138.scope(s)&&Boolean.getBoolean(GroundPack140.FLAG)&&GroundPack140.target(s))||MobileWear148.match(s);
+ }
+ static boolean exact(ResourcePackHolder h,UUID id,byte[] sha){
+   if(h==null)return false;
+   var p=h.resourcePack();
+   return p!=null&&id.equals(p.uuid())&&MessageDigest.isEqual(sha,p.codec().sha256());
+ }
+ static boolean exactMerged(ResourcePack p){
+   if(p==null||!PACK.equals(p.uuid())||p.codec().size()<=0||p.codec().size()>LIMIT)return false;
+   var v=p.manifest().header().version();
+   return v.major()==1&&v.minor()==0&&v.patch()==1&&MessageDigest.isEqual(HASH,p.codec().sha256());
+ }
+ static boolean oldExact(SessionLoadResourcePacksEventImpl plan){
+   var map=plan.getPacks();
+   boolean mobile=plan.connection() instanceof GeyserSession s&&MobileWear148.match(s);
+   var expected=new HashSet<>(INPUTS.keySet());
+   if(mobile){ expected.remove(GROUND);expected.remove(FUSED); }
+   if(!map.keySet().equals(expected)||!plan.isIntegratedPackActive())return false;
+   if(mobile&&!MobileWear148.supplemental())return false;
+   for(var id:expected)if(!exact(map.get(id),id,INPUTS.get(id)))return false;
+
+   var order=plan.orderedPacks().stream().map(x->UUID.fromString(x.getPackId())).toList();
+   return order.size()==expected.size()&&earlier(order,R15,R10)&&earlier(order,R10,R8)&&earlier(order,R8,CE)&&
+       (mobile||earlier(order,GROUND,CE))&&earlier(order,CE,GEYSER)&&earlier(order,POCKET,GEYSER)&&earlier(order,BIGDOG,GEYSER);
+ }
+ private static boolean earlier(List<UUID> order,UUID high,UUID low){
+   return order.indexOf(high)>=0&&order.indexOf(low)>order.indexOf(high);
+ }
+ static boolean setPlan(GeyserSession s,SessionLoadResourcePacksEventImpl plan,ResourcePack combined){
+   if(plan==null||plan.connection()!=s||!selected(s)||!oldExact(plan)||!exactMerged(combined))return false;
+   boolean integrated=plan.isIntegratedPackActive();
+   Map<UUID,ResourcePackHolder> map=plan.getPacks(), old=new LinkedHashMap<>(map);
+   var oldCommonOptions=List.copyOf(plan.options(PACK));
+   try{
+     if(!plan.unregister(PACK))throw new IllegalStateException("missing incumbent CE client pack");
+     plan.register(combined,PriorityOption.HIGHEST);
+     var holder=map.get(PACK);if(holder==null)throw new IllegalStateException("not registered");
+     // Only change this session's delivery holders. The immutable prior set is never used for client requests.
+     for(UUID id:old.keySet())if(!POCKET.equals(id)&&!PACK.equals(id))map.remove(id);
+     if(map.size()!=2||map.get(PACK)!=holder||map.get(POCKET)!=old.get(POCKET))throw new IllegalStateException("common and original Pocket expected"); var order=plan.orderedPacks(); if(!order.getFirst().getPackId().equals(PACK.toString())||!order.getLast().getPackId().equals(POCKET.toString()))throw new IllegalStateException("common must win overlapping inventory controls");
+     OFFERED.put(plan,new Witness(Collections.unmodifiableMap(old),holder,old.get(POCKET),integrated));
+     return true;
+   }catch(RuntimeException|LinkageError bad){
+     OFFERED.remove(plan);COMPLETE.remove(plan);
+     plan.unregister(PACK);
+     map.clear();map.putAll(old);
+     plan.registerOptions(PACK,oldCommonOptions.toArray(org.geysermc.geyser.api.pack.option.ResourcePackOption<?>[]::new));
+     return false;
+   }
+ }
+ /** Actual game path: patched at end of successful event dispatch, before either outgoing pack packet is built. */
+ public static void offer(SessionLoadResourcePacksEventImpl plan){
+   if(plan==null||!(plan.connection() instanceof GeyserSession s))return;
+   // The global first-session artifact result is logged by BedrockRelease149, never usernames.
+   if(BedrockRelease149.offer(s))BedrockRelease149.revoke(s);
+   if(!selected(s))return;
+   try{
+     var path=Path.of(System.getProperty(PATH,""));
+     if(!path.isAbsolute()||!path.getFileName().toString().equals(FILE)||!Files.isRegularFile(path,LinkOption.NOFOLLOW_LINKS)||
+          Files.size(path)>LIMIT||!setPlan(s,plan,ResourcePack.create(PackCodec.path(path)))){
+       log("ORIGINAL_STACK_RETAINED");return;
+     }
+     // A verified ordinary presentation does not require noisy per-recipient information logs.
+   }catch(Exception|LinkageError bad){log("ORIGINAL_STACK_RETAINED_ERROR");}
+ }
+ static void log(String m){try{GeyserImpl.getInstance().getLogger().info("DogBackpacks united pack stage="+m);}catch(RuntimeException|LinkageError ignored){}}
+ static boolean stillSingle(SessionLoadResourcePacksEventImpl plan,Witness w){
+   return w!=null&&plan.getPacks().size()==2&&plan.getPacks().get(PACK)==w.sent()&&plan.getPacks().get(POCKET)==w.pocket()&&exact(w.pocket(),POCKET,INPUTS.get(POCKET))&&exactMerged(w.sent().resourcePack());
+ }
+ /** Stock Geyser resolves requests by UUID. Enforce version for the dual-version CE identity. */
+ public static ResourcePackHolder ceVersion(ResourcePackHolder holder,String requested) {
+   if(holder==null) return null;
+   var pack=holder.resourcePack();
+   if(!CE.equals(pack.uuid()))return holder;
+   return pack.manifest().header().version().toString().equals(requested) ? holder : null;
+ }
+ public static boolean integratedActive(SessionLoadResourcePacksEventImpl plan){
+   if(plan.isIntegratedPackActive())return true;
+   var w=OFFERED.get(plan);
+   return w!=null&&w.integrated()&&stillSingle(plan,w);
+ }
+ static boolean accept(GeyserSession s,boolean stack,boolean done,ResourcePackClientResponsePacket packet,SessionLoadResourcePacksEventImpl plan){
+   if(plan==null||plan.connection()!=s||!selected(s)||!stack||!done||packet==null||
+      packet.getStatus()!=ResourcePackClientResponsePacket.Status.COMPLETED)return false;
+   var prior=OFFERED.get(plan);
+   if(!stillSingle(plan,prior)){COMPLETE.remove(plan);return false;}
+   COMPLETE.add(plan);BedrockRelease149.complete(s);return true;
+ }
+ public static Map<UUID,ResourcePackHolder> proofPacks(SessionLoadResourcePacksEventImpl plan){
+   if(COMPLETE.contains(plan)&&plan.connection() instanceof GeyserSession s&&selected(s)){
+     var w=OFFERED.get(plan);
+     if(stillSingle(plan,w))return w.old();
+   }
+   return plan.getPacks();
+ }
+ static SessionLoadResourcePacksEventImpl guardView(GeyserSession s,boolean sent,boolean done,
+      ResourcePackClientResponsePacket packet,SessionLoadResourcePacksEventImpl plan){
+   if(plan==null||!OFFERED.containsKey(plan))return plan;
+   try{
+     if(accept(s,sent,done,packet,plan)){
+       var view=new SessionLoadResourcePacksEventImpl(s);
+       view.getPacks().clear();view.getPacks().putAll(proofPacks(plan));
+       return view;
+     }
+   }catch(RuntimeException|LinkageError denied){COMPLETE.remove(plan);}
+   return plan;
+ }
+ public static void seatCompletion(GeyserSession s,boolean sent,boolean done,
+      ResourcePackClientResponsePacket packet,SessionLoadResourcePacksEventImpl plan){
+   WearNativeSeat134.completion(s,sent,done,packet,guardView(s,sent,done,packet,plan));
+ }
+ public static void groundCompletion(GeyserSession s,boolean sent,boolean done,
+      ResourcePackClientResponsePacket packet,SessionLoadResourcePacksEventImpl plan){
+   GroundPack140.completion(s,sent,done,packet,guardView(s,sent,done,packet,plan));
+ }
+}

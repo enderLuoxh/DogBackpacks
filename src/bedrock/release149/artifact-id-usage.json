@@ -1,0 +1,85 @@
+{
+  "ASSET_001": [
+    "src/core/org/geysermc/geyser/session/WearNative138.java",
+    "src/extension-reference/cn/bigblackdog/backpacks/proof/NativeFused141.java"
+  ],
+  "ASSET_002": [
+    "src/extension-reference/cn/bigblackdog/backpacks/proof/NativeFused141.java"
+  ],
+  "ASSET_003": [
+    "src/extension-reference/cn/bigblackdog/backpacks/proof/NativeOrdinary140.java"
+  ],
+  "ASSET_004": [
+    "src/core/org/geysermc/geyser/session/MergedBedrockPack146.java"
+  ],
+  "ASSET_005": [
+    "src/core/org/geysermc/geyser/session/MergedBedrockPack146.java"
+  ],
+  "ASSET_006": [
+    "src/core/org/geysermc/geyser/entity/type/DogDropBody141.java",
+    "src/core/org/geysermc/geyser/inventory/recipe/DogBackpackFusionPreview.java",
+    "src/extension-reference/cn/bigblackdog/backpacks/proof/NativeOrdinary140.java",
+    "tests/source/org/geysermc/geyser/inventory/recipe/DyePreviewChecks.java"
+  ],
+  "ASSET_007": [
+    "src/core/org/geysermc/geyser/entity/type/DogDropBody141.java",
+    "src/core/org/geysermc/geyser/inventory/recipe/DogBackpackFusionPreview.java",
+    "src/extension-reference/cn/bigblackdog/backpacks/proof/NativeOrdinary140.java",
+    "tests/source/org/geysermc/geyser/inventory/recipe/DyePreviewChecks.java"
+  ],
+  "ASSET_008": [
+    "src/core/org/geysermc/geyser/session/WearNative138.java",
+    "src/extension-reference/cn/bigblackdog/backpacks/proof/NativeModel138.java"
+  ],
+  "ASSET_009": [
+    "src/core/org/geysermc/geyser/entity/type/DogDropBody141.java",
+    "src/core/org/geysermc/geyser/inventory/recipe/DogBackpackFusionPreview.java",
+    "src/extension-reference/cn/bigblackdog/backpacks/proof/NativeOrdinary140.java",
+    "tests/source/org/geysermc/geyser/inventory/recipe/DyePreviewChecks.java"
+  ],
+  "ASSET_010": [
+    "src/core/org/geysermc/geyser/entity/type/DogDropBody141.java",
+    "src/core/org/geysermc/geyser/inventory/recipe/DogBackpackFusionPreview.java",
+    "src/extension-reference/cn/bigblackdog/backpacks/proof/NativeModel138.java",
+    "src/extension-reference/cn/bigblackdog/backpacks/proof/NativeOrdinary140.java",
+    "tests/source/org/geysermc/geyser/inventory/recipe/DyePreviewChecks.java"
+  ],
+  "ASSET_011": [
+    "src/core/org/geysermc/geyser/session/GroundPack140.java",
+    "src/core/org/geysermc/geyser/session/MergedBedrockPack146.java"
+  ],
+  "ASSET_012": [
+    "src/core/org/geysermc/geyser/entity/type/DogDropBody141.java",
+    "src/core/org/geysermc/geyser/inventory/recipe/DogBackpackFusionPreview.java",
+    "src/extension-reference/cn/bigblackdog/backpacks/proof/NativeOrdinary140.java",
+    "tests/source/org/geysermc/geyser/inventory/recipe/DyePreviewChecks.java"
+  ],
+  "ASSET_013": [
+    "src/core/org/geysermc/geyser/session/GroundPack140.java",
+    "src/core/org/geysermc/geyser/session/MergedBedrockPack146.java",
+    "src/extension-reference/cn/bigblackdog/backpacks/proof/NativeModel138.java",
+    "src/inherited-reference/org/geysermc/geyser/session/WearNativeSeat134.java"
+  ],
+  "ASSET_014": [
+    "src/core/org/geysermc/geyser/session/WearNative138.java",
+    "src/extension-reference/cn/bigblackdog/backpacks/proof/OrdinaryShell145.java"
+  ],
+  "ASSET_015": [
+    "src/extension-reference/cn/bigblackdog/backpacks/proof/NativeFused141.java"
+  ],
+  "ASSET_016": [
+    "src/inherited-reference/org/geysermc/geyser/session/WearBody118.java"
+  ],
+  "ASSET_017": [
+    "src/core/org/geysermc/geyser/session/WearNative138.java"
+  ],
+  "ASSET_018": [
+    "src/core/org/geysermc/geyser/entity/type/DogDropBody141.java",
+    "src/core/org/geysermc/geyser/inventory/recipe/DogBackpackFusionPreview.java",
+    "src/extension-reference/cn/bigblackdog/backpacks/proof/NativeOrdinary140.java",
+    "tests/source/org/geysermc/geyser/inventory/recipe/DyePreviewChecks.java"
+  ],
+  "ASSET_019": [
+    "src/core/org/geysermc/geyser/session/MergedBedrockPack146.java"
+  ]
+}

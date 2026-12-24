@@ -1,0 +1,12 @@
+*.jar
+*.class
+*.mcpack
+*.cedata
+*.zip
+*.bin
+*.log
+__pycache__/
+private-inputs/
+artifact-ids.local.json
+rendered/
+build/

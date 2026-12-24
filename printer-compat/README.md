@@ -1,3 +1,5 @@
+> **Current source:** read [src](../src/printer/). The original paths below are retained as historical provenance, not build inputs.
+
 # DogBackpacks Printer Companion 0.2.2 (offline audit candidate)
 
 Use exactly one Fabric companion matching both the Minecraft version and the printer fork/version. Every companion uses the same mod ID, dogbackpacks_printer_companion, so different builds must not coexist. See CLIENT-BUILDS.json for exact dependency versions, upstream IDs and digests, and candidate JAR SHA-256. Do not distribute the 0.2.1 Sakura 26.3 artifact: its digest disagreed with its old manifest. The 0.2.2 candidate is rebuilt from pinned upstreams rather than rehashing legacy files.
