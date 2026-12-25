@@ -22,6 +22,12 @@ final class TrimPaper150 implements Opcodes {
         PREFIX + "upgrades/highcapacity/SqlitePlacedDomain", PREFIX + "upgrades/highcapacity/PlacedBank",
         PREFIX + "upgrades/highcapacity/PaperHighCapacityHopper");
     private static final String HAND_WEAR = PREFIX + "integration/HandWear150";
+    private static final String FUSION_PROTECTION = PREFIX + "integration/FusionProtection";
+    private static final String SLOT_GUARD = PREFIX + "integration/WearSlot151";
+    private static final String MENU_SCREEN = PREFIX + "menu/MenuScreen";
+    private static final String MENU_CONTROLLER = PREFIX + "menu/PaperMenuController";
+    private static final String PORTABLE_WORKBENCH = PREFIX + "menu/PortableWorkbench151";
+    private static final Set<String> REBUILT_CLASSES = Set.of(HOPPER,HAND_WEAR,SLOT_GUARD,PORTABLE_WORKBENCH);
     private static final Set<String> STANDARD = Set.of("wearable.enabled", "wearable.collect-models",
         "wearable.use-models", "wearable.show-on-back", "portable-disc.enabled",
         "ui-overlay.enabled", "ui-overlay.bedrock", "native-pickup.enabled",
@@ -44,13 +50,16 @@ final class TrimPaper150 implements Opcodes {
         if (Files.exists(out)) throw new FileAlreadyExistsException(out.toString());
         Map<String,byte[]> entries=new LinkedHashMap<>();
         Map<String,byte[]> replacement=new TreeMap<>();
-        try(var stream=Files.list(classes.resolve(PREFIX+"integration"))){
-            for(var file:stream.filter(p->p.getFileName().toString().matches("(?:GroundHopper65Native|HandWear150)(?:\\$.*)?\\.class")).toList())
-                replacement.put(PREFIX+"integration/"+file.getFileName(),Files.readAllBytes(file));
+        try(var stream=Files.walk(classes.resolve(PREFIX))){
+            for (var file:stream.filter(Files::isRegularFile).toList()) {
+                String name=classes.relativize(file).toString().replace(java.io.File.separatorChar,'/');
+                if (REBUILT_CLASSES.stream().anyMatch(type -> name.equals(type+".class")
+                        || name.startsWith(type+"$") && name.endsWith(".class"))) replacement.put(name,Files.readAllBytes(file));
+            }
         }
-        if(!replacement.containsKey(HOPPER+".class")||!replacement.containsKey(HAND_WEAR+".class")
+        if(REBUILT_CLASSES.stream().anyMatch(type -> !replacement.containsKey(type+".class"))
             ||replacement.containsKey(HOPPER+"$Stamp.class")
-            ||replacement.containsKey(HOPPER+"$PendingPlace.class")) throw new IllegalArgumentException("Expected rebuilt hopper and hand-wear sources");
+            ||replacement.containsKey(HOPPER+"$PendingPlace.class")) throw new IllegalArgumentException("Expected rebuilt hopper, wear and portable-workbench sources");
         Set<String> removed=new TreeSet<>();
         try(var jar=new JarFile(base.toFile())) {
             for(var e:jar.stream().toList()) {
@@ -69,6 +78,8 @@ final class TrimPaper150 implements Opcodes {
         if(!hits.keySet().containsAll(Set.of("inventory-sizing","wearable.enabled","ui-overlay.enabled",
              OLD_SCOPE_SWITCH,"ground-hopper65.enabled","ground-radius62.enabled","portable-disc.enabled","carried-magnet.materials","incoming-item-root-ceiling","hand-wear-route","landing-startup-removed","duplicate-place-preflight")))
             throw new IllegalStateException("Expected 551C anchors missing: "+hits);
+        for (var branch:List.of("wear-armor-click","wear-armor-drag","portable-workbench-frame","portable-workbench-click"))
+            if (hits.getOrDefault(branch,0)!=1) throw new IllegalStateException("Unexpected "+branch+" anchors");
         entries.putAll(replacement);
         if (removed.size()!=27 || !removed.containsAll(DISTRIBUTION_REMOVALS))
             throw new IllegalStateException("Unexpected retired-class set: "+removed);
@@ -90,6 +101,15 @@ final class TrimPaper150 implements Opcodes {
             node.innerClasses.removeIf(c -> c.name.equals(LANDING)||c.name.startsWith(LANDING+"$"));
         boolean changed=false;
         for(var m:node.methods) {
+            if (node.name.equals(MENU_SCREEN) && m.name.equals("frame") && Type.getArgumentTypes(m.desc).length==6) {
+                decorateMenuFrame(m); changed=true;
+            }
+            if (node.name.equals(MENU_CONTROLLER)&&m.name.equals("click")) {
+                weavePortableWorkbench(m); changed=true;
+            }
+            if (node.name.equals(FUSION_PROTECTION)&&(m.name.equals("click")||m.name.equals("drag"))) {
+                weaveSlotGuard(m); changed=true;
+            }
             if (node.name.equals(STARTUP) && m.name.equals("onEnable")) {
                 removeLandingStartup(m); changed=true;
             }
@@ -219,6 +239,49 @@ final class TrimPaper150 implements Opcodes {
         var after=jump.getNext();
         for(var i=start;i!=after;) {var next=i.getNext(); if(i.getOpcode()>=0) m.instructions.remove(i); i=next;}
         hits.merge("duplicate-place-preflight",1,Integer::sum);
+    }
+
+    private static void decorateMenuFrame(MethodNode m) {
+        String frame="L"+MENU_SCREEN+"$Frame;";
+        var exits=Arrays.stream(m.instructions.toArray()).filter(i -> i.getOpcode()==ARETURN).toList();
+        if (exits.size()!=1 || !m.desc.endsWith(frame)) throw new IllegalStateException("Unexpected MenuScreen frame result");
+        m.instructions.insertBefore(exits.getFirst(),new MethodInsnNode(INVOKESTATIC,PORTABLE_WORKBENCH,"decorate","("+frame+")"+frame,false));
+        hits.merge("portable-workbench-frame",1,Integer::sum);
+    }
+
+    private static void weavePortableWorkbench(MethodNode m) {
+        String event="org/bukkit/event/inventory/InventoryClickEvent";
+        var get=Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode c
+                && c.owner.equals(event)&&c.name.equals("getClick")).findFirst().orElseThrow();
+        var anchor=previousReal(get);var pass=previousReal(anchor);var stop=previousReal(pass);
+        if (!m.desc.equals("(L"+event+";)Z") || !local(anchor,ALOAD,1)
+                || pass.getOpcode()!=IRETURN||stop.getOpcode()!=ICONST_1
+                || !(previousReal(stop) instanceof JumpInsnNode gate)||gate.getOpcode()!=IFNE)
+            throw new IllegalStateException("Unexpected active menu click gate");
+        var instructions=new InsnList();
+        instructions.add(new VarInsnNode(ALOAD,1));
+        String frame="L"+MENU_SCREEN+"$Frame;";
+        instructions.add(new VarInsnNode(ALOAD,0));instructions.add(new FieldInsnNode(GETFIELD,MENU_CONTROLLER,"shown",frame));
+        instructions.add(new VarInsnNode(ALOAD,0));instructions.add(new FieldInsnNode(GETFIELD,MENU_CONTROLLER,"viewer","Lorg/bukkit/entity/Player;"));
+        instructions.add(new VarInsnNode(ALOAD,0));instructions.add(new FieldInsnNode(GETFIELD,MENU_CONTROLLER,"plugin","Lorg/bukkit/plugin/Plugin;"));
+        instructions.add(new MethodInsnNode(INVOKESTATIC,PORTABLE_WORKBENCH,"click",
+            "(L"+event+";"+frame+"Lorg/bukkit/entity/Player;Lorg/bukkit/plugin/Plugin;)Z",false));
+        var nativeClick=new LabelNode();instructions.add(new JumpInsnNode(IFEQ,nativeClick));
+        instructions.add(new InsnNode(ICONST_1));instructions.add(new InsnNode(IRETURN));
+        instructions.add(nativeClick);
+        instructions.add(new FrameNode(F_NEW,3,new Object[]{MENU_CONTROLLER,event,INTEGER},0,null));
+        m.instructions.insertBefore(anchor,instructions);m.maxStack=Math.max(4,m.maxStack);
+        hits.merge("portable-workbench-click",1,Integer::sum);
+    }
+
+    private static void weaveSlotGuard(MethodNode m) {
+        boolean click=m.name.equals("click");
+        var event="org/bukkit/event/inventory/Inventory"+(click?"Click":"Drag")+"Event";
+        if (!m.desc.equals("(L"+event+";)V")) throw new IllegalStateException("Unexpected armor slot event descriptor");
+        var start=new InsnList();start.add(new VarInsnNode(ALOAD,1));
+        start.add(new MethodInsnNode(INVOKESTATIC,SLOT_GUARD,m.name,m.desc,false));
+        m.instructions.insert(start);
+        hits.merge(click?"wear-armor-click":"wear-armor-drag",1,Integer::sum);
     }
 
     private static void weaveHandWear(MethodNode m) {

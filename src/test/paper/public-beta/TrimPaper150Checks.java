@@ -30,11 +30,14 @@ import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.Action;
-import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.*;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.inventory.InventoryMoveItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.CraftingInventory;
+import org.bukkit.inventory.ShapelessRecipe;
+import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.InventoryView;
@@ -147,6 +150,11 @@ public final class TrimPaper150Checks {
             default->null;
         });
         final Player player;
+        final Plugin plugin;
+        final List<Runnable> nextTick=new ArrayList<>();
+        int nativeWorkbenchOpens;
+        org.bukkit.inventory.ItemStack cursor=b(ItemStack.EMPTY);
+        CraftingInventory station;
         final BackpackService service;
         InventoryView current;
         Actor(BackpackNbt codec,BackpackEngine engine) {
@@ -167,12 +175,16 @@ public final class TrimPaper150Checks {
                 case "getLogger"->Logger.getLogger("BackpackOffline");
                 case "getPluginManager"->dispatcher;
                 case "getItemFactory"->CraftItemFactory.instance();
+                case "getScheduler"->seam(BukkitScheduler.class,(method,args)->{
+                    if(method.equals("runTask")&&args[1] instanceof Runnable task)nextTick.add(task);
+                    return null;
+                });
                 case "isPrimaryThread"->true;
                 case "createInventory"->menu((InventoryHolder)a[0],(int)a[1]);
                 case "getVersion","getName","getBukkitVersion","getMinecraftVersion"->"Offline";
                 default->null;
             }));
-            var plugin=seam(Plugin.class,(key,a)->switch(key){
+            plugin=seam(Plugin.class,(key,a)->switch(key){
                 case "namespace","getName"->"dogbackpacksintegration";case "isEnabled"->true;default->null;
             });
             service=new BackpackService(plugin,engine,new MenuRules<>(NmsMenuData.items(i->false,(i,t)->false,i->true)));
@@ -180,9 +192,18 @@ public final class TrimPaper150Checks {
             player=seam(Player.class,(key,a)->switch(key){
                 case "getUniqueId"->OWNER;case "getInventory"->inv;case "getOpenInventory"->current;
                 case "getGameMode"->mode;case "isOnline"->true;case "isSneaking"->sneak;
-                case "getItemOnCursor"->b(ItemStack.EMPTY);case "hasPermission"->permission;
+                case "getItemOnCursor"->cursor;case "hasPermission"->permission;
                 case "openInventory"->{current=view((Inventory)a[0]);yield current;}
                 case "closeInventory"->{close();yield null;}
+                case "getLocation"->new Location(null,0,64,0);
+                case "openWorkbench"->{
+                    check(Boolean.TRUE.equals(a[1]),"workbench can open without a physical block");
+                    check(station!=null,"workbench gets native fixture");
+                    nativeWorkbenchOpens++;
+                    close();
+                    current=view(station);
+                    yield current;
+                }
                 case "updateInventory"->{syncs++;yield null;}
                 default->null;
             });
@@ -191,8 +212,12 @@ public final class TrimPaper150Checks {
         InventoryView view(Inventory top) {
             return seam(InventoryView.class,(key,args)->switch(key){
                 case "getPlayer"->player;case "getTopInventory"->top;case "getBottomInventory"->inv;
-                case "getCursor"->b(ItemStack.EMPTY);
-                case "getType"->top!=null?InventoryType.CHEST:mode==GameMode.CREATIVE?InventoryType.CREATIVE:InventoryType.CRAFTING;
+                case "getCursor"->cursor;
+                case "getType"->top instanceof CraftingInventory?InventoryType.WORKBENCH:top!=null?InventoryType.CHEST:
+                        mode==GameMode.CREATIVE?InventoryType.CREATIVE:InventoryType.CRAFTING;
+                case "getInventory"->(int)args[0]<0?null:(top!=null&&(int)args[0]<top.getSize())?top:inv;
+                case "getItem"->top!=null&&(int)args[0]<top.getSize()?top.getItem((int)args[0]):null;
+                case "countSlots"->(top!=null?top.getSize():5)+36;
                 default->null;
             });
         }
@@ -201,7 +226,7 @@ public final class TrimPaper150Checks {
             current=view(null);
         }
         void load(ItemStack hand,ItemStack chest,ItemStack head,ItemStack off) {
-            close();Arrays.fill(slots,null);selected=0;permission=true;reject=false;shift=false;
+            close();Arrays.fill(slots,null);selected=0;permission=true;reject=false;shift=false;cursor=b(ItemStack.EMPTY);nextTick.clear();
             slots[0]=b(hand);slots[38]=b(chest);slots[39]=b(head);slots[40]=b(off);
         }
         void click(Action action,EquipmentSlot hand,ItemStack expected,boolean denied) {
@@ -251,6 +276,123 @@ public final class TrimPaper150Checks {
             p.click(Action.RIGHT_CLICK_AIR,EquipmentSlot.OFF_HAND,bag,false);
             check(n(p.slots[38]).isEmpty()&&ItemStack.matches(n(p.slots[40]),bag),"offhand is never moved via main-hand gesture");
         }
+    }
+
+    static void craftedWithUnrelatedShulker(Actor p,BackpackEngine engine,boolean baseline) {
+        p.mode=GameMode.SURVIVAL;p.sneak=false;
+        var route=BackpackRecipes.Route.BASE;
+        var grid=Arrays.stream(route.rows).flatMapToInt(String::chars)
+            .mapToObj(c->c==' '?ItemStack.EMPTY:new ItemStack(route.ingredient((char)c))).toList();
+        var crafted=BackpackRecipes.prepare(engine,route,OWNER,grid,UUID.randomUUID());
+        check(NmsMenuData.mightBeBackpack(crafted),"native starter recipe generates a real backpack");
+        var unrelated=new ItemStack(Items.DYED_SHULKER_BOX.blue());
+        unrelated.set(DataComponents.CONTAINER,ItemContainerContents.fromItems(List.of(payload('w',9900))));
+        for (var actual:List.of(crafted,bag())) {
+            p.load(actual,ItemStack.EMPTY,ItemStack.EMPTY,ItemStack.EMPTY);
+            p.slots[27]=b(unrelated);
+            p.click(Action.RIGHT_CLICK_AIR,EquipmentSlot.HAND,actual,false);
+            check(p.open()!=baseline,"crafted or command-generated bag opens through right-click despite unrelated shulker only in candidate");
+            check(ItemStack.matches(n(p.slots[27]),unrelated)&&ItemStack.matches(n(p.slots[0]),actual),
+                "shulker and source untouched across held dispatch");
+            p.close();
+        }
+    }
+
+    static void armorDestinations(Actor p,BackpackNbt codec,boolean baseline) {
+        p.mode=GameMode.SURVIVAL;
+        var bag=NmsMenuData.dress(bag(),MenuRules.Tier.LEATHER);
+        var helmet=new ItemStack(Items.IRON_HELMET);
+        p.load(bag,ItemStack.EMPTY,helmet,bag);
+        var view=new org.bukkit.craftbukkit.inventory.CraftAbstractInventoryView() {
+            final Inventory top=menu(null,5);
+            public Inventory getTopInventory(){return top;}
+            public Inventory getBottomInventory(){return p.inv;}
+            public org.bukkit.entity.HumanEntity getPlayer(){return p.player;}
+            public InventoryType getType(){return InventoryType.CRAFTING;}
+            public String getTitle(){return "personal";}
+            public String getOriginalTitle(){return "personal";}
+            public void setTitle(String ignored){}
+            public org.bukkit.inventory.MenuType getMenuType(){return null;}
+        };
+        var protection=new FusionProtection(p.plugin,new ArmorFusion(codec));
+        p.current=view;
+        p.cursor=b(bag);
+        for(int raw:List.of(5,6,7,8,45)) {
+            var click=new InventoryClickEvent(view,view.getSlotType(raw),raw,ClickType.LEFT,InventoryAction.SWAP_WITH_CURSOR);
+            protection.click(click);
+            check(click.isCancelled()==(!baseline&&List.of(5,7,8).contains(raw)),
+                "only illegal destination blocked; separate offhand holding allowed, raw "+raw);
+        }
+        p.cursor=b(ItemStack.EMPTY);
+        var number=new InventoryClickEvent(view,view.getSlotType(5),5,ClickType.NUMBER_KEY,InventoryAction.HOTBAR_SWAP,0);
+        var swapOff=new InventoryClickEvent(view,view.getSlotType(5),5,ClickType.SWAP_OFFHAND,InventoryAction.HOTBAR_SWAP);
+        protection.click(number);protection.click(swapOff);
+        check(number.isCancelled()==!baseline&&swapOff.isCancelled()==!baseline,"hotbar key and offhand key use real incoming stack");
+        var drag=new InventoryDragEvent(view,b(ItemStack.EMPTY),b(bag),false,Map.of(5,b(bag)));
+        protection.drag(drag);
+        check(drag.isCancelled()==!baseline,"armor drag guarded from actual slot image");
+        check(ItemStack.matches(n(p.slots[39]),helmet),"no existing armor is destroyed or extracted");
+        p.cursor=b(helmet);
+        var vanilla=new InventoryClickEvent(view,view.getSlotType(5),5,ClickType.RIGHT,InventoryAction.SWAP_WITH_CURSOR);
+        protection.click(vanilla);
+        check(!vanilla.isCancelled(),"ordinary vanilla helmet equip still allowed");
+        p.current=p.view(null);
+    }
+
+    static void portableWorkbench(Actor p,BackpackNbt codec,BackpackEngine engine,boolean baseline) {
+        p.mode=GameMode.SURVIVAL;p.sneak=false;
+        var sessionBag=bag();var ingredient=bag();
+        p.load(sessionBag,ItemStack.EMPTY,ItemStack.EMPTY,ItemStack.EMPTY);
+        p.click(Action.RIGHT_CLICK_AIR,EquipmentSlot.HAND,sessionBag,false);
+        check(p.open(),"open the actual backpack UI");
+        var initialView=p.current;
+        p.service.onInventoryClick(new InventoryClickEvent(initialView,InventoryType.SlotType.CONTAINER,53,
+            ClickType.LEFT,InventoryAction.PICKUP_ALL));
+        check(p.nextTick.size()==1,"real Settings button queues one job");
+        p.nextTick.removeFirst().run();
+        var settings=p.current.getTopInventory().getItem(24);
+        if (baseline) {
+            check(settings==null||settings.isEmpty(),"baseline has no portable workbench in backpack settings");
+            p.close();return;
+        }
+        check(settings!=null&&settings.getType()==Material.CRAFTING_TABLE,"actual settings slot paints native workbench shortcut");
+        // Build a normal 3x3 view fixture; stock paper placeholder can only become a signed union through official FusionRecipes.
+        var recipe=new ShapelessRecipe(new NamespacedKey("dogbackpacksintegration","fuse_leather"),
+            b(new ItemStack(Items.PAPER)));
+        org.bukkit.inventory.ItemStack[] grid=new org.bukkit.inventory.ItemStack[9];
+        Arrays.fill(grid,b(ItemStack.EMPTY));
+        grid[2]=b(ingredient);grid[7]=b(new ItemStack(Items.LEATHER_CHESTPLATE));
+        var result=new org.bukkit.inventory.ItemStack[]{b(new ItemStack(Items.PAPER))};
+        p.station=seam(CraftingInventory.class,(key,args)->switch(key){
+            case "getType"->InventoryType.WORKBENCH;case "getSize"->10;
+            case "getMatrix"->grid;case "getRecipe"->recipe;
+            case "getResult","getItem"->result[0];case "setResult"->{result[0]=(org.bukkit.inventory.ItemStack)args[0];yield null;}
+            default->null;
+        });
+        p.service.onInventoryClick(new InventoryClickEvent(p.current,InventoryType.SlotType.CONTAINER,24,
+            ClickType.LEFT,InventoryAction.PICKUP_ALL));
+        check(p.nextTick.size()==1&&p.nativeWorkbenchOpens==0,"workbench is queued after click");
+        p.nextTick.removeFirst().run();
+        check(p.nativeWorkbenchOpens==1&&p.current.getType()==InventoryType.WORKBENCH&&!p.open(),
+            "native workbench replaces backpack and releases old session");
+        var handler=new FusionRecipes(p.plugin,engine,new ArmorFusion(codec));
+        handler.prepare(new PrepareItemCraftEvent(p.station,p.current,false));
+        check(ArmorFusion.isFused(n(result[0])),"same official fusion handler produces signed armor in 3x3 view");
+        var collect=new CraftItemEvent(recipe,p.current,InventoryType.SlotType.RESULT,0,ClickType.LEFT,InventoryAction.PICKUP_ALL);
+        handler.craft(collect);
+        check(!collect.isCancelled(),"matching native workbench craft uses ordinary vanilla consumption");
+        check(ItemStack.matches(n(p.slots[0]),sessionBag),"opening workbench does not consume source backpack");
+        p.close();
+        p.click(Action.RIGHT_CLICK_AIR,EquipmentSlot.HAND,sessionBag,false);
+        p.service.onInventoryClick(new InventoryClickEvent(p.current,InventoryType.SlotType.CONTAINER,53,
+            ClickType.LEFT,InventoryAction.PICKUP_ALL));
+        p.nextTick.removeFirst().run();
+        p.service.onInventoryClick(new InventoryClickEvent(p.current,InventoryType.SlotType.CONTAINER,24,
+            ClickType.LEFT,InventoryAction.PICKUP_ALL));
+        check(p.nextTick.size()==1,"second native shortcut queued");
+        p.close();
+        p.nextTick.removeFirst().run();
+        check(p.nativeWorkbenchOpens==1&&!p.open(),"close before workbench tick prevents stale reopen");
     }
 
     static void equipmentIdentity(Actor actor) {
@@ -366,6 +508,9 @@ public final class TrimPaper150Checks {
         var actor=new Actor(codec,engine);
         gestures(actor,baseline);
         equipmentIdentity(actor);
+        craftedWithUnrelatedShulker(actor,engine,baseline);
+        armorDestinations(actor,codec,baseline);
+        portableWorkbench(actor,codec,engine,baseline);
         if(!baseline) hoppers(actor);
         new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, java.nio.charset.StandardCharsets.UTF_8)
             .println("PAPER150_OK baseline="+baseline+" assertions="+assertions);
