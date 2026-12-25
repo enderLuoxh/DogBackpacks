@@ -459,6 +459,16 @@ public final class TrimPaper150Checks {
         var above=new GroundHopper65Core.Endpoint(world,new BlockPos(2,65,2));
         var push=GroundHopper65Core.route(hopper,below,GroundHopper65Core.Flow.IN,Direction.DOWN);
         var pull=GroundHopper65Core.route(hopper,above,GroundHopper65Core.Flow.OUT,Direction.DOWN);
+        var signals=new java.util.LinkedHashMap<GroundHopper65Core.Route,String>();
+        check(GroundHopper65Native.offerRoute(signals,push,"in") &&
+                !GroundHopper65Native.offerRoute(signals,push,"duplicate") &&
+                GroundHopper65Native.offerRoute(signals,pull,"out") &&
+                List.copyOf(signals.values()).equals(List.of("in","out")),
+                "same hopper retains distinct native routes and coalesces duplicate route");
+        check(GroundHopper65Core.failedVanillaWindow(1,true,true,1,1,8) &&
+                !GroundHopper65Core.failedVanillaWindow(1,true,true,8,1,8) &&
+                !GroundHopper65Core.failedVanillaWindow(1,true,false,1,1,8),
+                "competing signal can run only with intact snapshot and failed vanilla cooldown");
         var edge=new GroundHopper65Core.Endpoint(world,new BlockPos(15,64,2));
         var cross=new GroundHopper65Core.Endpoint(world,new BlockPos(16,64,2));
         check(push!=null&&pull!=null&&GroundHopper65Core.route(edge,cross,GroundHopper65Core.Flow.IN,Direction.EAST)==null,
@@ -495,6 +505,7 @@ public final class TrimPaper150Checks {
     }
 
     public static void main(String[] args) throws Exception {
+    Class.forName("cn.bigblackdog.backpacks.integration.CarriedRuntime",true,TrimPaper150Checks.class.getClassLoader());
         boolean baseline=args.length==1&&args[0].equals("baseline");
         if(Bukkit.getServer()!=null)throw new AssertionError("Do not run inside live Bukkit");
         SharedConstants.tryDetectVersion();Bootstrap.bootStrap();
@@ -502,6 +513,13 @@ public final class TrimPaper150Checks {
         BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(world)
             .forEach(net.minecraft.core.component.DataComponentInitializers.PendingComponents::apply);
         CraftRegistry.setMinecraftRegistry(RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
+        try (var metadata=BackpackEngine.class.getResourceAsStream("/plugin.yml")) {
+            var description=new org.bukkit.plugin.PluginDescriptionFile(metadata);
+            var permission=description.getPermissions().stream()
+                    .filter(entry->entry.getName().equals("dogbackpacks.integration.range")).findFirst().orElseThrow();
+            check(permission.getDefault().getValue(true) && permission.getDefault().getValue(false)!=baseline,
+                    "range permission remains available to operators and candidate grants normal players by default");
+        }
         var codec=new BackpackNbt(RegistryOps.create(NbtOps.INSTANCE,world));
         var engine=new BackpackEngine(codec,BackpackEngine.Limits.CONSERVATIVE,i->false,()->true,(i,t)->false);
         budgets(codec,engine,baseline);

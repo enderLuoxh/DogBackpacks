@@ -25,7 +25,7 @@ import static cn.bigblackdog.backpacks.integration.GroundHopper65Core.*;
 final class GroundHopper65Native implements Listener {
  private static final String FROZEN="hopper_quarantine65_";
  private final OriginalGroundEvents56 host;
- private final LinkedHashMap<Endpoint,Signal> queue=new LinkedHashMap<>();
+ private final LinkedHashMap<Route,Signal> queue=new LinkedHashMap<>();
  private boolean scheduled;
  private int budgetTick,count;
  private static final int MAX_QUEUE=48, MAX_PER_TICK=12;
@@ -87,9 +87,14 @@ final class GroundHopper65Native implements Listener {
      var route=route(hp,bp,flow,h.facing);if(route==null)return;
      var body=bag(e.getSearchBlock());if(body==null||HopperBlockEntity.skipHopperEvents)return;
      if(!verified(h,body,false)||!(h.world.getHandle().spigotConfig.hopperTransfer>h.world.getHandle().spigotConfig.hopperCheck+1))return;
-     if(queue.putIfAbsent(hp,new Signal(route,e,h.tile,body.body.placement(),copy(h.tile.getContents()),tick))==null)count++;
+     if(offerRoute(queue,route,new Signal(route,e,h.tile,body.body.placement(),copy(h.tile.getContents()),tick)))count++;
      if(!scheduled){scheduled=true;Bukkit.getScheduler().runTask(host.host,this::drain);}
    }catch(RuntimeException|LinkageError unverified){}
+ }
+ /** Distinct source/destination signals may share a hopper. Each execution rechecks native cooldown,
+     exact hopper tile/items, bag lease/fences and native event state before any transfer. */
+ static <T> boolean offerRoute(Map<Route,T> signals,Route route,T signal){
+   return signals.putIfAbsent(route,signal)==null;
  }
  private void drain(){
    scheduled=false;var proposed=List.copyOf(queue.values());queue.clear();

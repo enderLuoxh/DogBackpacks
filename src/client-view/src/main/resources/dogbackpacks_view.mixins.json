@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "cn.bigblackdog.backpacks.view.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["ItemDisplayViewMixin"],
+  "injectors": {"defaultRequire": 1}
+}

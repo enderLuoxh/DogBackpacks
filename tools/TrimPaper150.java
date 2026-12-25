@@ -71,6 +71,13 @@ final class TrimPaper150 implements Opcodes {
                 byte[] bytes;
                 try(var in=jar.getInputStream(e)){bytes=in.readAllBytes();}
                 if(name.equals("config.yml")) bytes=Files.readAllBytes(Path.of(args[2]));
+                if(name.equals("plugin.yml")) {
+                    String yaml=new String(bytes,java.nio.charset.StandardCharsets.UTF_8);
+                    String old="  dogbackpacks.integration.range:\n    description: Configure five-block pickup for one's placed backpack in a verified owned claim\n    default: op";
+                    String rangeMetadata="  dogbackpacks.integration.range:\n    description: Configure nearby item pickup for an authorized placed backpack\n    default: true";
+                    if(yaml.indexOf(old)<0||yaml.indexOf(old)!=yaml.lastIndexOf(old)) throw new IllegalStateException("Unexpected range permission metadata");
+                    bytes=yaml.replace(old,rangeMetadata).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                }
                 if(name.startsWith(PREFIX)&&name.endsWith(".class")) bytes=transform(bytes);
                 entries.put(name,bytes);
             }
@@ -149,6 +156,7 @@ final class TrimPaper150 implements Opcodes {
                            ||!(parse instanceof MethodInsnNode p)||!p.name.equals("materialList"))
                             throw new IllegalStateException("Unexpected magnet-material anchor");
                         var all=new InsnList();
+                        all.add(new InsnNode(POP)); // consume the Plugin receiver left by getConfig removal
                         all.add(new LdcInsnNode(Type.getObjectType("org/bukkit/Material")));
                         all.add(new MethodInsnNode(INVOKESTATIC,"java/util/EnumSet","allOf",
                             "(Ljava/lang/Class;)Ljava/util/EnumSet;",false));

@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "dogbackpacks_view",
+  "version": "1.0.0",
+  "name": "DogBackpacks First-Person View",
+  "environment": "client",
+  "mixins": ["dogbackpacks_view.mixins.json"],
+  "depends": {"fabricloader": ">=0.20.1", "minecraft": ["=26.3", "=26.4"], "java": ">=25"}
+}
