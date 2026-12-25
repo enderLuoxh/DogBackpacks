@@ -10,6 +10,12 @@
 - 普通漏斗不需要旧放置标记、在线包主或同一业主。通过源、目标都带实际方块位置的原生 `InventoryMoveItemEvent` 交给 Residence 等监听允许或取消。Residence 的跨领地漏斗策略仍由 Residence 自己的设置决定；不是插件无视它，也不是插件代替它另设一套。保留真实方向、原版容器优先、同区块、不跨未结算状态、数量守恒和两端回滚。
 - 正式功能不设上下两层布尔开关；保留自动化允许的世界、打印机授权、玩家单包设置和资源绑定。旧试点入口停用，历史恢复所需的记录和类不作盲删。包络、支撑崩落恢复和地面拾取的事务凭据不减。
 
+## 正常发行包清理
+
+- 从精确 551C 的公测增量包剔除 27 个类：已停用的 LandingBackpackWiring（同步删除唯一启动调用）、无调用方的 BackProjection、旧 PlacedBackpackVisual，以及断开的旧高容量漏斗、PlacedBank 和 SQLite 适配器。打包器拒绝任何仍引用这些类的结果（包含类描述符、完整类名字符串和服务资源）。保留历史恢复源码；不操作数据库、WAL、区块或玩家数据，不改变旧 SQLite 目录的归档迁移。
+- 批量拾取试验仍关闭，但不物理删除批量和租约见证：正式范围拾取类仍引用 Batch83Pipeline、Batch74PaperWitness 等，SharedSourceLease75 也依赖其中的恢复类。GroundShell48 仍被正式的 GroundAdmission48 哈希核验调用；Expanded46 仍参与容量和历史恢复，所以都不盲删。
+- 放置只删一次重复的**目的方块**早期 Residence 检查；保留点击面的策略、OriginalFlow56 临时变更前后的两个端点授权、可取消原生 BlockPlaceEvent 和 CraftEngine 事件、canBuild、真实手/距离/区块/事务回滚。开包的外观方块不会自动得到容器授权，仍直接走 Residence 的容器/使用判定；挖包主动取消原版方块破坏以保护数据，保留 Residence 破坏判定和提交复核。保护插件缺失、允许世界和竞技区域的边界未放宽，范围拾取/跨领地与工具链固定见证不变。
+
 ## 离线复测
 
 输入需要 JDK 25、ASM Core/Tree 9.11.1、精确 551C Paper 旧包，以及官方 Paper b273 **已解包的运行类库**。Paper bundle 可在空目录用 `-Dpaperclip.patchonly=true` 解包，勿启动游戏服务。类路径中 `versions/26.3/paper-26.3.jar` 要在 `libraries/` 依赖之前，以免覆盖 Paper 修订的依赖类。
@@ -19,7 +25,7 @@ bash tools/Verify-Paper150.sh JDK25 EXACT_551C_JAR ASM_CP PAPER_RUNTIME_CP NEW_O
 bash tools/Verify-Paper150Pair.sh JDK25 ASM_CP OFFICIAL_B1352_JAR PAPER_RUNTIME_CP EXACT_551C_JAR OFFLINE_PAPER150_JAR NEW_PAIR_FIXTURE_DIR
 ```
 
-- 第一项用同一套真实 Paper 组件夹具跑旧包和新包，旧包确实复现无关潜影盒误拦和潜行对空不穿戴。新包覆盖开包、整包上限、重复实例、背包嵌套、存入合法物品、真实手/胸甲槽、普通打开、取消事件、漏斗双向守恒和回滚。
+- 第一项用同一套真实 Paper 组件夹具跑旧包和新包，旧包确实复现无关潜影盒误拦和潜行对空不穿戴。新包覆盖开包、整包上限、重复实例、背包嵌套、存入合法物品、真实手/胸甲槽、普通打开、取消事件、漏斗双向守恒和回滚。另覆核发行包引用闭合、原生授权路径/恢复关键类未改，并运行原放置事务的授权拒绝、事件取消、提交前权限变化和守恒四组夹具；这不是实际 Residence 联机测试。
 - 第二项是类级验收：复验旧融合保证拒新启动类，更新后只认新启动类，其余五个融合类、CraftEngine 和资源包见证不降级。它不合成、仿造或冒充已授权的运行包，也不模拟客户端确认。
 - 新安装模板不能直接覆盖现服配置；迁移时保留允许世界、资源路径、打印机范围和持久数据。此分支不会提供一键上线动作。
 

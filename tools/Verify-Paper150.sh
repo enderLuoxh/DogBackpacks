@@ -25,4 +25,8 @@ cd "$out/fixture-only"
 tester='cn.bigblackdog.backpacks.integration.TrimPaper150Checks'
 "$jdk/bin/java" -Xverify:all -cp "$out/tests:$base:$paper" "$tester" baseline
 "$jdk/bin/java" -Xverify:all -cp "$out/tests:$out/paper150-offline.jar:$paper" "$tester" candidate
+"$jdk/bin/javac" --release 25 -cp "$out/tool:$asm" -d "$out/tests" "$repo/src/test/paper/public-beta/PaperDistribution150Checks.java"
+"$jdk/bin/java" -Xverify:all -cp "$out/tests:$out/tool:$asm" PaperDistribution150Checks "$base" "$out/paper150-offline.jar"
+"$jdk/bin/javac" --release 25 -cp "$out/paper150-offline.jar" -d "$out/tests" "$repo/src/test/paper/public-beta/PlacementScope150Checks.java"
+"$jdk/bin/java" -Xverify:all -cp "$out/tests:$out/paper150-offline.jar" cn.bigblackdog.backpacks.integration.PlacementScope150Checks
 sha256sum "$out/paper150-offline.jar"

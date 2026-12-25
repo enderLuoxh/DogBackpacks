@@ -13,6 +13,14 @@ final class TrimPaper150 implements Opcodes {
     private static final String ENGINE = PREFIX + "integration/BackpackEngine";
     private static final String HOPPER = PREFIX + "integration/GroundHopper65Native";
     private static final String SERVICE = PREFIX + "integration/BackpackService";
+    private static final String STARTUP = PREFIX + "integration/DogBackpacksIntegrationPlugin";
+    private static final String LANDING = PREFIX + "integration/LandingBackpackWiring";
+    private static final String GROUND = PREFIX + "integration/OriginalGroundEvents56";
+    private static final String ADMISSION = PREFIX + "integration/GroundAdmission48";
+    private static final Set<String> DISTRIBUTION_REMOVALS = Set.of(LANDING,
+        PREFIX + "integration/BackProjection", PREFIX + "integration/PlacedBackpackVisual",
+        PREFIX + "upgrades/highcapacity/SqlitePlacedDomain", PREFIX + "upgrades/highcapacity/PlacedBank",
+        PREFIX + "upgrades/highcapacity/PaperHighCapacityHopper");
     private static final String HAND_WEAR = PREFIX + "integration/HandWear150";
     private static final Set<String> STANDARD = Set.of("wearable.enabled", "wearable.collect-models",
         "wearable.use-models", "wearable.show-on-back", "portable-disc.enabled",
@@ -21,7 +29,7 @@ final class TrimPaper150 implements Opcodes {
         "ground-original57.enabled", "ground-original57.place-new", "ground-original57.cracks66",
         "ground-original57.support-drop63", "ground-radius62.enabled", "ground-radius62.accept-new",
         "ground-hopper65.enabled");
-    private static final Set<String> RETIRED = Set.of("landing.enabled", "expanded46.enabled",
+    private static final Set<String> RETIRED = Set.of("expanded46.enabled",
         "expanded46.collect", "expanded46.normal.collect", "ground-shell48.enabled",
         "ground-original57.cracks66-migrate-existing", "ground-radius62.experimental-batch83");
     private static final String GROUND_SCOPE = "expanded46.normal.world-uuids";
@@ -43,10 +51,14 @@ final class TrimPaper150 implements Opcodes {
         if(!replacement.containsKey(HOPPER+".class")||!replacement.containsKey(HAND_WEAR+".class")
             ||replacement.containsKey(HOPPER+"$Stamp.class")
             ||replacement.containsKey(HOPPER+"$PendingPlace.class")) throw new IllegalArgumentException("Expected rebuilt hopper and hand-wear sources");
+        Set<String> removed=new TreeSet<>();
         try(var jar=new JarFile(base.toFile())) {
             for(var e:jar.stream().toList()) {
                 String name=e.getName();
                 if(name.equals(HOPPER+".class")||name.startsWith(HOPPER+"$")) continue;
+                if (DISTRIBUTION_REMOVALS.stream().anyMatch(type -> name.equals(type+".class") || name.startsWith(type+"$")&&name.endsWith(".class"))) {
+                    removed.add(name.substring(0,name.length()-6)); continue;
+                }
                 byte[] bytes;
                 try(var in=jar.getInputStream(e)){bytes=in.readAllBytes();}
                 if(name.equals("config.yml")) bytes=Files.readAllBytes(Path.of(args[2]));
@@ -55,9 +67,13 @@ final class TrimPaper150 implements Opcodes {
             }
         }
         if(!hits.keySet().containsAll(Set.of("inventory-sizing","wearable.enabled","ui-overlay.enabled",
-             OLD_SCOPE_SWITCH,"ground-hopper65.enabled","ground-radius62.enabled","portable-disc.enabled","carried-magnet.materials","incoming-item-root-ceiling","hand-wear-route")))
+             OLD_SCOPE_SWITCH,"ground-hopper65.enabled","ground-radius62.enabled","portable-disc.enabled","carried-magnet.materials","incoming-item-root-ceiling","hand-wear-route","landing-startup-removed","duplicate-place-preflight")))
             throw new IllegalStateException("Expected 551C anchors missing: "+hits);
         entries.putAll(replacement);
+        if (removed.size()!=27 || !removed.containsAll(DISTRIBUTION_REMOVALS))
+            throw new IllegalStateException("Unexpected retired-class set: "+removed);
+        requireReferenceClosure(entries,removed);
+        System.out.println("Distribution-only class removals = "+removed.size());
         try(var jar=new JarOutputStream(Files.newOutputStream(out,StandardOpenOption.CREATE_NEW))) {
             for(var e:entries.entrySet()) {
                 var zip=new JarEntry(e.getKey()); zip.setTime(0);
@@ -70,8 +86,16 @@ final class TrimPaper150 implements Opcodes {
     private static byte[] transform(byte[] bytes) {
         ClassNode node=new ClassNode();
         new ClassReader(bytes).accept(node,ClassReader.EXPAND_FRAMES);
+        if (node.name.equals(STARTUP))
+            node.innerClasses.removeIf(c -> c.name.equals(LANDING)||c.name.startsWith(LANDING+"$"));
         boolean changed=false;
         for(var m:node.methods) {
+            if (node.name.equals(STARTUP) && m.name.equals("onEnable")) {
+                removeLandingStartup(m); changed=true;
+            }
+            if (node.name.equals(GROUND) && m.name.equals("use")) {
+                dropDuplicateDestinationBuildCheck(m); changed=true;
+            }
             if(node.name.equals(ENGINE)&&m.name.equals("validateState")) {
                 trimInventorySizing(m); changed=true;
             }
@@ -144,6 +168,59 @@ final class TrimPaper150 implements Opcodes {
         var w=new ClassWriter(0); node.accept(w); return w.toByteArray();
     }
 
+    static void requireReferenceClosure(Map<String,byte[]> kept,Set<String> removed) {
+        // Raw UTF8 matching is intentionally conservative: covers descriptors, constant-pool
+        // class/handle references, full binary class name strings, and text service resources.
+        for (var e:kept.entrySet()) {
+            var encoded=new String(e.getValue(),StandardCharsets.ISO_8859_1);
+            for (String type:removed) {
+                if (encoded.contains(type) || encoded.contains(type.replace('/','.')))
+                    throw new IllegalStateException("Retired class still referenced: "+type+" in "+e.getKey());
+            }
+        }
+    }
+
+    private static void removeLandingStartup(MethodNode m) {
+        var calls=Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode c
+            &&c.getOpcode()==INVOKESTATIC&&c.owner.equals(LANDING)&&c.name.equals("applyStartup")).toList();
+        if (calls.size()!=1) throw new IllegalStateException("Expected one retirement-only Landing startup");
+        var call=calls.getFirst(); var discard=nextReal(call);
+        var get=previousReal(call); var def=previousReal(get); var key=previousReal(def);
+        var config=previousReal(key); var cfgThis=previousReal(config);
+        var logger=previousReal(cfgThis); var start=previousReal(logger);
+        if(discard.getOpcode()!=POP||!(get instanceof MethodInsnNode g)||!g.name.equals("getBoolean")
+            ||def.getOpcode()!=ICONST_0||!(key instanceof LdcInsnNode k)||!k.cst.equals("landing.enabled")
+            ||!(config instanceof MethodInsnNode c)||!c.name.equals("getConfig")
+            ||!local(cfgThis,ALOAD,0)||!(logger instanceof MethodInsnNode l)||!l.name.equals("getLogger")
+            ||!local(start,ALOAD,0)) throw new IllegalStateException("Unexpected Landing startup operands");
+        var after=discard.getNext();
+        for(var i=start;i!=after;) {var next=i.getNext(); if(i.getOpcode()>=0) m.instructions.remove(i); i=next;}
+        hits.merge("landing-startup-removed",1,Integer::sum);
+    }
+
+    private static void dropDuplicateDestinationBuildCheck(MethodNode m) {
+        // The initial clicked-face check and late clicked+destination checks are independent.
+        // Keep those checks, Reach/loaded world, the real BlockPlaceEvent and transaction gates.
+        // Only remove the second of two early direct calls: the exact destination is rechecked
+        // by the placement transaction before its temporary write and cancellable native event.
+        var calls=Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode c
+            &&c.owner.equals(ADMISSION)&&c.name.equals("build")
+            &&c.desc.equals("(Lorg/bukkit/entity/Player;Lorg/bukkit/block/Block;)Z")).toList();
+        if (calls.size()!=2) throw new IllegalStateException("Expected early face and destination checks");
+        var call=calls.getLast(); var jump=nextReal(call); var field=previousReal(call);
+        var destination=previousReal(field); var player=previousReal(destination);
+        var access=previousReal(player); var start=previousReal(access);
+        if (!(jump instanceof JumpInsnNode j)||j.getOpcode()!=IFEQ
+            ||!(field instanceof FieldInsnNode f)||!f.owner.equals(GROUND+"$At")||!f.name.equals("b")
+            ||!local(destination,ALOAD,4)||!local(player,ALOAD,3)
+            ||!(access instanceof FieldInsnNode a)||!a.owner.equals(GROUND)||!a.name.equals("access")
+            ||!local(start,ALOAD,0))
+            throw new IllegalStateException("Unexpected preliminary placement operands");
+        var after=jump.getNext();
+        for(var i=start;i!=after;) {var next=i.getNext(); if(i.getOpcode()>=0) m.instructions.remove(i); i=next;}
+        hits.merge("duplicate-place-preflight",1,Integer::sum);
+    }
+
     private static void weaveHandWear(MethodNode m) {
         final String event="org/bukkit/event/player/PlayerInteractEvent";
         final String player="org/bukkit/entity/Player";
@@ -185,6 +262,11 @@ final class TrimPaper150 implements Opcodes {
 
     private static boolean local(AbstractInsnNode at,int opcode,int index) {
         return at instanceof VarInsnNode variable && variable.getOpcode()==opcode && variable.var==index;
+    }
+
+    private static AbstractInsnNode nextReal(AbstractInsnNode at) {
+        while((at=at.getNext())!=null&&at.getOpcode()<0) {}
+        return at;
     }
 
     private static AbstractInsnNode previousReal(AbstractInsnNode at) {
