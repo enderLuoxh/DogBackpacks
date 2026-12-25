@@ -74,6 +74,20 @@ public class DyePreviewChecks {
                 ck(OfflineFusionPreviewChecks.dynamic(j(i,main,trim,true,false,false,2)).getTag()==null,"not invalid count");
             }
         }
+        for(int i=0;i<TIER.length;i++) {
+            var preview=j(i,0x002233,0x110022,true,false,false,1);
+            OfflineFusionPreviewChecks.source=new Item("minecraft:"+MATERIAL[i],Item.builder());
+            var exact=b("ce:external/"+ID[i],0x002233);
+            for(var name:List.of("", " ", "\t")) {
+                var blank=NbtMap.builder().putCompound("display",NbtMap.builder().putString("Name",name).build()).build();
+                OfflineFusionPreviewChecks.translated=exact.toBuilder().tag(blank).build();
+                ck(OfflineFusionPreviewChecks.dynamic(preview).getTag()==null,"blank names rejected");
+            }
+            var noLore=NbtMap.builder().putCompound("display",NbtMap.builder().putString("Name","  Bag  ").putInt("color",99).build()).build();
+            OfflineFusionPreviewChecks.translated=exact.toBuilder().tag(noLore).build();
+            var out=OfflineFusionPreviewChecks.dynamic(preview).getTag().getCompound("display");
+            ck(out.keySet().equals(Set.of("Name"))&&out.getString("Name").equals("  Bag  "),"without lore or arbitrary data");
+        }
         OfflineFusionPreviewChecks.main(args);
         System.out.println("DYNAMIC_DYED_OUTPUT_ALLOWLIST_PASS checks="+checks);
     }

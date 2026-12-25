@@ -69,17 +69,28 @@ public final class DogBackpackFusionPreview {
         if(!item.getDefinition().getIdentifier().equals(ORDINARY.get(tier)) || model==null ||
                 !("dogbackpacks:backpack/"+tier.toLowerCase(Locale.ROOT)).equals(model.asString()) ||
                 bag.getInt("format",-1)!=3) return null;
-        if(!bag.containsKey("dye_main",NbtType.INT) || !bag.containsKey("dye_trim",NbtType.INT)) return null;
-        int main=bag.getInt("dye_main"),trim=bag.getInt("dye_trim");
-        if(main< -1 || main>0xffffff || trim< -1 || trim>0xffffff || (main<0 && trim<0)) return null;
-        var cmd=patch.get(DataComponentTypes.CUSTOM_MODEL_DATA);
-        int rgb=main<0 ? 0xcc613a : main;
-        if(cmd==null || cmd.colors().size()<2 ||
-                cmd.colors().get(0)!=(0xff000000|rgb) ||
-                cmd.colors().get(1)!=(0xff000000|(trim<0?0x622e1a:trim))) return null;
+        boolean hasMain=bag.containsKey("dye_main"), hasTrim=bag.containsKey("dye_trim");
+        if(hasMain!=hasTrim || (hasMain && (!bag.containsKey("dye_main",NbtType.INT) ||
+                !bag.containsKey("dye_trim",NbtType.INT)))) return null;
+        int main=bag.getInt("dye_main",-1),trim=bag.getInt("dye_trim",-1);
+        if(main< -1 || main>0xffffff || trim< -1 || trim>0xffffff) return null;
         var tag=item.getTag();
-        if(tag==null || (tag.containsKey("customColor") && (!tag.containsKey("customColor",NbtType.INT) ||
-                tag.getInt("customColor")!=rgb))) return null;
+        if(tag==null) return null;
+        boolean dyed=main>=0 || trim>=0;
+        int rgb=main<0 ? 0xcc613a : main;
+        if(dyed){
+            var cmd=patch.get(DataComponentTypes.CUSTOM_MODEL_DATA);
+            if(cmd==null || cmd.colors().size()<2 ||
+                    cmd.colors().get(0)!=(0xff000000|rgb) ||
+                    cmd.colors().get(1)!=(0xff000000|(trim<0?0x622e1a:trim))) return null;
+            if(tag.containsKey("customColor") && (!tag.containsKey("customColor",NbtType.INT) ||
+                    tag.getInt("customColor")!=rgb)) return null;
+        } else {
+            // A plain upgraded backpack uses the target tier's ordinary atlas icon.
+            // Do not stamp defaults into NBT or allow contradictory stack tint states.
+            var cmd=patch.get(DataComponentTypes.CUSTOM_MODEL_DATA);
+            if(tag.containsKey("customColor") || (cmd!=null && !cmd.colors().isEmpty())) return null;
+        }
         var display=tag.getCompound("display",NbtMap.EMPTY);
         var name=display.getString("Name","");
         if(name.isBlank()) return null;
@@ -87,7 +98,9 @@ public final class DogBackpackFusionPreview {
         var out=NbtMap.builder().putString("Name",name);
         var lore=display.getList("Lore",NbtType.STRING,List.of());
         if(!lore.isEmpty()) out.putList("Lore",NbtType.STRING,lore);
-        return NbtMap.builder().putCompound("display",out.build()).putInt("customColor",rgb).build();
+        var presentation=NbtMap.builder().putCompound("display",out.build());
+        if(dyed) presentation.putInt("customColor",rgb);
+        return presentation.build();
     }
     private DogBackpackFusionPreview(){}
 }
