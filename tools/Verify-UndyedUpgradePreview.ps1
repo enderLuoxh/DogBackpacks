@@ -1,6 +1,7 @@
 param(
  [Parameter(Mandatory)][string]$JavaHome,
  [Parameter(Mandatory)][string]$BaseJar,
+ [ValidatePattern('^[0-9a-fA-F]{64}$')][string]$ExpectedBaseSha='6993B3428D75E0D72FB92B80B1ADD29C46CF0030531FA0A75A3DA8C7E0665CB2',
  [Parameter(Mandatory)][string]$GeyserRuntimeClasspath,
  [Parameter(Mandatory)][string]$AsmClasspath,
  [Parameter(Mandatory)][string]$Output
@@ -9,7 +10,7 @@ $ErrorActionPreference='Stop'
 $repo=Split-Path -Parent $PSScriptRoot
 $base=(Resolve-Path -LiteralPath $BaseJar).Path
 $out=[IO.Path]::GetFullPath($Output)
-if ((Get-FileHash -LiteralPath $base).Hash -ne '6993B3428D75E0D72FB92B80B1ADD29C46CF0030531FA0A75A3DA8C7E0665CB2' -or (Test-Path -LiteralPath $out)) {
+if ((Get-FileHash -LiteralPath $base).Hash -ne $ExpectedBaseSha -or (Test-Path -LiteralPath $out)) {
     throw 'Expected exact paired 6993 Geyser and a new offline output directory'
 }
 New-Item -ItemType Directory -Path $out,"$out/classes","$out/tests" -Force | Out-Null
