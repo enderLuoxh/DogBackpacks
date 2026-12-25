@@ -22,8 +22,10 @@ public final class ProductionGeyser159 {
         var e=new JarEntry(name);e.setTime(0);out.putNextEntry(e);out.write(bytes);out.closeEntry();
     }
     public static void main(String[] a)throws Exception {
+        require(a.length==3,"strict-base.jar reviewed-donor.jar new-output.jar");
         Path strict=Path.of(a[0]),local=Path.of(a[1]),target=Path.of(a[2]);
-        require(sha(strict).equals("6534F1380B8ACFF4821A5A24D388C6DA2894E9D8898537290BE6408B6B83B109"),"strict production base");
+        require(Set.of("6534F1380B8ACFF4821A5A24D388C6DA2894E9D8898537290BE6408B6B83B109",
+                       "6790C298F7A2F9332F070CBBADB253518AE17800ED3DEB63D1F3790295B43C8C").contains(sha(strict)),"strict production base");
         require(sha(local).equals("2C48BF6F99CF0991289C84DE1B23E4A879E7D1DC1328E514327A603C6281E4A9"),"verified local source");
         try(var old=new JarFile(strict.toFile());var reviewed=new JarFile(local.toFile())){
             var oldNames=index(old);var localNames=index(reviewed);
