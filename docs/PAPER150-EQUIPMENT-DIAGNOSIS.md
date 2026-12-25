@@ -26,3 +26,9 @@
 4. 一旦复现，同时记录 Paper 槽、Geyser 玩家菜单槽与发往该客户端的容器更新、装备包或外观属性，再看预览和第三人称。只报告槽号、颜色/类型和“相同/不同”，避免记录真实物品内容。Paper 已有重复实例则查服务端写入；Paper 正确但桥接包槽错误则查对应转换；两端数据正确但视图错误才查资源、客户端缓存或显示层。
 
 `tools/Verify-EquipmentSlots150.sh` 在固定 b1352 JAR 上执行上述纯索引方法并核查确切装备 getter；`tools/Verify-Paper150.sh` 复测 Paper 的真实物品组件、槽位和独立/重复实例。两个脚本不启动服务，也不能代替 Windows/Android 验收。
+
+## 第三方真实头盔写入：EssentialsX
+
+已核对 EssentialsX 2.22.1-dev+27-e70bdb8 的 [Commandhat](https://github.com/EssentialsX/Essentials/blob/e70bdb8/Essentials/src/main/java/com/earth2me/essentials/commands/Commandhat.java) 和 [命令别名](https://github.com/EssentialsX/Essentials/blob/e70bdb8/Essentials/src/main/resources/plugin.yml#L193-L196)：它可以把零耐久的主手物品直接写入头盔位，不经过普通物品栏点击。Paper b273 的 CraftInventoryPlayer.setHelmet 最终直接写 EntityEquipment；PlayerSwapWithEquipmentSlotEvent 只覆盖原版物品自身的交换流程，装备变化通知本身不能取消。离线已用真实 Paper 装备结构确认：直接写入可接受明明标为胸位的物品。**这是一个确认存在的入口，不是旧截图来源的证明。**
+
+适配仅绑定上述精确 EssentialsX 版本的真实 essentials:hat Bukkit PluginCommand，且所有权与原始执行器都必须匹配。其已知别名或命名空间路由还必须解析到同一对象；普通物品、取下旧帽子、其他插件原有的替代命令、补全和控制台行为继续交给原处理器。只拒绝把主手 DogBackpacks 普通包或融合胸甲戴到头上，不修改当前物品，不处理历史装备和其他插件直接写槽。禁用时只回退仍由自己持有的执行器。实际服务器仍需验证插件绑定和操作；基岩多重图标的网络原因仍未确认。

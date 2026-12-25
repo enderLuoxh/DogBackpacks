@@ -23,6 +23,8 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemContainerContents;
 import org.bukkit.*;
 import org.bukkit.block.Block;
+import org.bukkit.command.*;
+import io.papermc.paper.plugin.configuration.PluginMeta;
 import org.bukkit.block.BlockFace;
 import org.bukkit.craftbukkit.CraftRegistry;
 import org.bukkit.craftbukkit.inventory.CraftItemFactory;
@@ -504,6 +506,88 @@ public final class TrimPaper150Checks {
         check(port.sharedSaves==2,"only successful/verified rollback marks the common chunk");
     }
 
+    interface SyntheticHatPlugin extends Plugin,TabExecutor {}
+    static PluginCommand pluginCommand(Plugin owner,String name) throws Exception {
+        var ct=PluginCommand.class.getDeclaredConstructor(String.class,Plugin.class);
+        ct.setAccessible(true);
+        return ct.newInstance(name,owner);
+    }
+    static void essentialsHat(Actor actor,ArmorFusion codec) throws Exception {
+        var bag=bag();
+        var dressed=NmsMenuData.dress(bag,MenuRules.Tier.LEATHER);
+        var raw=new net.minecraft.world.entity.EntityEquipment();
+        raw.set(net.minecraft.world.entity.EquipmentSlot.HEAD,dressed);
+        check(raw.get(net.minecraft.world.entity.EquipmentSlot.HEAD)==dressed
+                &&dressed.get(DataComponents.EQUIPPABLE).slot()==net.minecraft.world.entity.EquipmentSlot.CHEST,
+            "server direct setter genuinely permits an independent head copy even with CHEST equip component");
+        var routes=new HashMap<String,Command>();var calls=new ArrayList<String>();
+        var registry=seam(CommandMap.class,(m,a)->switch(m){
+            case "getKnownCommands"->routes;
+            case "getCommand"->routes.get(a[0]);
+            default->null;
+        });
+        var current=new String[]{EssentialsHat151.VERSION};
+        var available=seam(PluginMeta.class,(m,a)->m.equals("getVersion")?current[0]:null);
+        var owner=seam(SyntheticHatPlugin.class,(m,a)->switch(m){
+            case "getName"->"Essentials";case "isEnabled"->true;case "getPluginMeta"->available;
+            case "onCommand"->{calls.add((String)a[2]);yield true;}
+            case "onTabComplete"->List.of("remove");default->null;
+        });
+        var foreign=seam(SyntheticHatPlugin.class,(m,a)->switch(m){
+            case "getName"->"OtherHats";case "isEnabled"->true;
+            case "onCommand"->{calls.add("foreign");yield true;}default->null;
+        });
+        var command=pluginCommand(owner,"hat");
+        var other=pluginCommand(foreign,"hat");
+        routes.put("essentials:hat",other);
+        check(EssentialsHat151.Guard.attach(registry,owner)==null&&other.getExecutor()==foreign,"foreign namespace binding not touched");
+        routes.put("essentials:hat",command);
+        current[0]="other-version";
+        check(EssentialsHat151.Guard.attach(registry,owner)==null&&command.getExecutor()==owner,"changed Essentials contract not assumed");
+        current[0]=EssentialsHat151.VERSION;
+        for(var label:List.of("hat","ehat","head","ehead","essentials:ehat","essentials:head","essentials:ehead"))routes.put(label,command);
+        var guard=EssentialsHat151.Guard.attach(registry,owner);
+        check(guard!=null&&command.getExecutor()==guard&&other.getExecutor()==foreign,"only exact Essentials-owned PluginCommand bound");
+        check(EssentialsHat151.Guard.attach(registry,owner)==null,"never recursively wraps any executor");
+        actor.load(bag,ItemStack.EMPTY,ItemStack.EMPTY,ItemStack.EMPTY);
+        for(var label:routes.keySet()){
+            check(command.execute(actor.player,label,new String[]{}),"real Bukkit dispatch handled for "+label);
+            check(calls.isEmpty(),"Essentials direct-head delegate untouched for held backpack");
+        }
+        var wrapped=codec.combine(new ItemStack(Items.LEATHER_CHESTPLATE),bag());
+        actor.slots[0]=b(wrapped);
+        command.execute(actor.player,"essentials:hat",new String[]{"wear"});
+        check(calls.isEmpty(),"fused armor cannot be redirected to head");
+        actor.slots[0]=b(bag);
+        for(var remove:List.of("remove","off","0","rem")) command.execute(actor.player,"hat",new String[]{remove});
+        check(calls.size()==4,"leave legacy remove commands unchanged");
+        calls.clear();
+        actor.load(new ItemStack(Items.LEATHER),ItemStack.EMPTY,ItemStack.EMPTY,ItemStack.EMPTY);
+        command.execute(actor.player,"hat",new String[]{});
+        check(calls.equals(List.of("hat")),"ordinary item of same material remains wearable with Essentials");
+        check(command.tabComplete(actor.player,"hat",new String[]{""}).equals(List.of("remove")),"original tab completion fallback retained");
+        command.setTabCompleter((sender,cmd,label,args)->List.of("explicit"));
+        check(command.tabComplete(actor.player,"hat",new String[]{""}).equals(List.of("explicit")),"explicit tab completion untouched");
+        calls.clear();actor.slots[0]=b(bag);
+        routes.put("otherhats:hat",other);
+        command.execute(actor.player,"hat",new String[]{});
+        check(calls.equals(List.of("hat")),"do not block Essentials alternate forwarding path");
+        command.execute(actor.player,"essentials:hat",new String[]{});
+        check(calls.size()==1,"namespaced canonical route still refused");
+        routes.remove("otherhats:hat");
+        var console=seam(CommandSender.class,(m,a)->null);
+        command.execute(console,"hat",new String[]{});
+        check(calls.size()==2,"non-player path delegated unchanged");
+        check(other.execute(actor.player,"hat",new String[]{})&&calls.getLast().equals("foreign"),"different PluginCommand untouched");
+        guard.detach();
+        check(command.getExecutor()==owner,"detach restores the previous owned executor");
+        var again=EssentialsHat151.Guard.attach(registry,owner);
+        check(again!=null,"rebind after normal detach");
+        command.setExecutor(foreign);
+        again.detach();
+        check(command.getExecutor()==foreign,"late external override not overwritten on detach");
+    }
+
     public static void main(String[] args) throws Exception {
     Class.forName("cn.bigblackdog.backpacks.integration.CarriedRuntime",true,TrimPaper150Checks.class.getClassLoader());
         boolean baseline=args.length==1&&args[0].equals("baseline");
@@ -524,6 +608,7 @@ public final class TrimPaper150Checks {
         var engine=new BackpackEngine(codec,BackpackEngine.Limits.CONSERVATIVE,i->false,()->true,(i,t)->false);
         budgets(codec,engine,baseline);
         var actor=new Actor(codec,engine);
+        if(!baseline) essentialsHat(actor,new ArmorFusion(codec));
         gestures(actor,baseline);
         equipmentIdentity(actor);
         craftedWithUnrelatedShulker(actor,engine,baseline);

@@ -27,7 +27,8 @@ final class TrimPaper150 implements Opcodes {
     private static final String MENU_SCREEN = PREFIX + "menu/MenuScreen";
     private static final String MENU_CONTROLLER = PREFIX + "menu/PaperMenuController";
     private static final String PORTABLE_WORKBENCH = PREFIX + "menu/PortableWorkbench151";
-    private static final Set<String> REBUILT_CLASSES = Set.of(HOPPER,HAND_WEAR,SLOT_GUARD,PORTABLE_WORKBENCH);
+    private static final String ESSENTIALS_HAT = PREFIX + "integration/EssentialsHat151";
+    private static final Set<String> REBUILT_CLASSES = Set.of(HOPPER,HAND_WEAR,SLOT_GUARD,PORTABLE_WORKBENCH,ESSENTIALS_HAT);
     private static final Set<String> STANDARD = Set.of("wearable.enabled", "wearable.collect-models",
         "wearable.use-models", "wearable.show-on-back", "portable-disc.enabled",
         "ui-overlay.enabled", "ui-overlay.bedrock", "native-pickup.enabled",
@@ -59,7 +60,7 @@ final class TrimPaper150 implements Opcodes {
         }
         if(REBUILT_CLASSES.stream().anyMatch(type -> !replacement.containsKey(type+".class"))
             ||replacement.containsKey(HOPPER+"$Stamp.class")
-            ||replacement.containsKey(HOPPER+"$PendingPlace.class")) throw new IllegalArgumentException("Expected rebuilt hopper, wear and portable-workbench sources");
+            ||replacement.containsKey(HOPPER+"$PendingPlace.class")) throw new IllegalArgumentException("Expected rebuilt hopper, wear, workbench and compatibility sources");
         Set<String> removed=new TreeSet<>();
         try(var jar=new JarFile(base.toFile())) {
             for(var e:jar.stream().toList()) {
@@ -85,7 +86,7 @@ final class TrimPaper150 implements Opcodes {
         if(!hits.keySet().containsAll(Set.of("inventory-sizing","wearable.enabled","ui-overlay.enabled",
              OLD_SCOPE_SWITCH,"ground-hopper65.enabled","ground-radius62.enabled","portable-disc.enabled","carried-magnet.materials","incoming-item-root-ceiling","hand-wear-route","landing-startup-removed","duplicate-place-preflight")))
             throw new IllegalStateException("Expected 551C anchors missing: "+hits);
-        for (var branch:List.of("wear-armor-click","wear-armor-drag","portable-workbench-frame","portable-workbench-click"))
+        for (var branch:List.of("wear-armor-click","wear-armor-drag","portable-workbench-frame","portable-workbench-click","essentials-hat-enable","essentials-hat-disable"))
             if (hits.getOrDefault(branch,0)!=1) throw new IllegalStateException("Unexpected "+branch+" anchors");
         entries.putAll(replacement);
         if (removed.size()!=27 || !removed.containsAll(DISTRIBUTION_REMOVALS))
@@ -118,7 +119,11 @@ final class TrimPaper150 implements Opcodes {
                 weaveSlotGuard(m); changed=true;
             }
             if (node.name.equals(STARTUP) && m.name.equals("onEnable")) {
-                removeLandingStartup(m); changed=true;
+                removeLandingStartup(m);
+                weaveEssentialsHatLifecycle(m,true);changed=true;
+            }
+            if (node.name.equals(STARTUP) && m.name.equals("onDisable")) {
+                weaveEssentialsHatLifecycle(m,false);changed=true;
             }
             if (node.name.equals(GROUND) && m.name.equals("use")) {
                 dropDuplicateDestinationBuildCheck(m); changed=true;
@@ -280,6 +285,17 @@ final class TrimPaper150 implements Opcodes {
         instructions.add(new FrameNode(F_NEW,3,new Object[]{MENU_CONTROLLER,event,INTEGER},0,null));
         m.instructions.insertBefore(anchor,instructions);m.maxStack=Math.max(4,m.maxStack);
         hits.merge("portable-workbench-click",1,Integer::sum);
+    }
+
+    private static void weaveEssentialsHatLifecycle(MethodNode m,boolean enabling) {
+        if (!m.desc.equals("()V")) throw new IllegalStateException("Unexpected plugin lifecycle method");
+        var exits=Arrays.stream(m.instructions.toArray()).filter(i->i.getOpcode()==RETURN).toList();
+        if (exits.size()!=1) throw new IllegalStateException("Expected one return in "+m.name+", found "+exits.size());
+        var call=new InsnList();call.add(new VarInsnNode(ALOAD,0));
+        call.add(new MethodInsnNode(INVOKESTATIC,ESSENTIALS_HAT,enabling?"install":"detach","(Lorg/bukkit/plugin/Plugin;)V",false));
+        if (enabling) m.instructions.insertBefore(exits.getFirst(),call);
+        else m.instructions.insert(call);
+        hits.merge(enabling?"essentials-hat-enable":"essentials-hat-disable",1,Integer::sum);
     }
 
     private static void weaveSlotGuard(MethodNode m) {
