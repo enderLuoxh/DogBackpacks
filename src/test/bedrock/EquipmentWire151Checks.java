@@ -3,7 +3,14 @@ package org.geysermc.geyser.translator.inventory;
 import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Method;
 import java.util.*;
+import io.netty.buffer.Unpooled;
+import org.cloudburstmc.protocol.bedrock.data.PacketRecipient;
+import org.cloudburstmc.protocol.bedrock.codec.v2259.Bedrock_v2259;
+import org.cloudburstmc.protocol.bedrock.data.definitions.ItemDefinition;
+import org.cloudburstmc.protocol.bedrock.data.definitions.BlockDefinition;
 import org.cloudburstmc.protocol.bedrock.data.definitions.SimpleItemDefinition;
+import org.cloudburstmc.protocol.common.SimpleDefinitionRegistry;
+import org.geysermc.geyser.network.bedrock.GameProtocol;
 import org.cloudburstmc.protocol.bedrock.data.inventory.ItemData;
 import org.cloudburstmc.protocol.bedrock.packet.*;
 import org.geysermc.geyser.GeyserResources;
@@ -27,8 +34,42 @@ public final class EquipmentWire151Checks {
     static final String STACK=GeyserItemStack.class.getName().replace('.','/');
     static final int HELMET=5, CHEST=6, MAIN=36, OFF=45;
     static final Map<GeyserItemStack,ItemData> ITEMS=new IdentityHashMap<>();
+    static final Map<Integer,ItemDefinition> DEFINITIONS=new HashMap<>();
     static int n;
     static void ck(boolean ok,String what){if(!ok)throw new AssertionError(what);n++;}
+    static boolean serialized;
+    static BedrockPacket capture(BedrockPacket source){
+        if(!serialized)return source;
+        var defs=new HashMap<>(DEFINITIONS);
+        defs.put(ItemData.AIR.getDefinition().getRuntimeId(),ItemData.AIR.getDefinition());
+        var channels=SimpleDefinitionRegistry.<ItemDefinition>builder().addAll(defs.values()).build();
+        var codec=GameProtocol.getBedrockCodec(2259);
+        var h=codec.createHelper();h.setItemDefinitions(channels);
+        var b=Unpooled.buffer();
+        try {
+            codec.tryEncode(h,b,source);
+            // Geyser encodes outbound equipment; its server-side codec intentionally refuses
+            // receipt of inventory content. Use the bundled native client-facing codec as reader.
+            var reader=Bedrock_v2259.CODEC.createHelper();reader.setItemDefinitions(channels);
+            reader.setBlockDefinitions(SimpleDefinitionRegistry.<BlockDefinition>builder().build());
+            var decoded=Bedrock_v2259.CODEC.tryDecode(reader,b,codec.getPacketDefinition(source.getClass()).getId(),PacketRecipient.CLIENT);
+            ck(!b.isReadable()&&decoded.getClass()==source.getClass(),"native 2259 wire consumed only this packet");
+            if(source instanceof InventoryContentPacket plain && decoded instanceof InventoryContentPacket read){
+                ck(plain.getContainerId()==read.getContainerId()&&plain.getContents().size()==read.getContents().size(),"same wire container");
+                for(int i=0;i<plain.getContents().size();i++)wireItem(plain.getContents().get(i),read.getContents().get(i));
+            }else if(source instanceof InventorySlotPacket plain && decoded instanceof InventorySlotPacket read){
+                ck(plain.getContainerId()==read.getContainerId()&&plain.getSlot()==read.getSlot(),"same wire targeted slot");
+                wireItem(plain.getItem(),read.getItem());
+            }else throw new AssertionError("unexpected native wire packet");
+            return decoded;
+        }finally{b.release();}
+    }
+    static void wireItem(ItemData before,ItemData after){
+        ck(before.getCount()==after.getCount()&&before.getDefinition().getRuntimeId()==after.getDefinition().getRuntimeId()
+            &&before.getNetId()==after.getNetId()&&before.isUsingNetId()==after.isUsingNetId(),
+            "wire preserved appearance and independent item identity");
+    }
+
     static final class Session extends GeyserSession {
         Session(){super(null,null,null);throw new AssertionError("offline has no network");}
         List<BedrockPacket> emitted;
@@ -96,7 +137,9 @@ public final class EquipmentWire151Checks {
     }
     static GeyserItemStack stack(String id,int network,int javaId,int runtime){
         var stack=GeyserItemStack.of(null,javaId,1);
-        ITEMS.put(stack,ItemData.builder().definition(new SimpleItemDefinition(id,runtime,true))
+        var definition=DEFINITIONS.computeIfAbsent(runtime,key->new SimpleItemDefinition(id,key,true));
+        ck(definition.getIdentifier().equals(id),"one registered item definition per Bedrock palette ID");
+        ITEMS.put(stack,ItemData.builder().definition(definition)
                 .count(1).usingNetId(true).netId(network).build());
         return stack;
     }
@@ -105,7 +148,8 @@ public final class EquipmentWire151Checks {
         session.emitted.clear();
         full.invoke(null,null,session,data);
         ck(session.emitted.size()==3,"full sync emits inventory, armor and offhand");
-        for(var p:session.emitted){
+        for(var emitted:session.emitted){
+            var p=capture(emitted);
             ck(p instanceof InventoryContentPacket,"full native content packet");
             var part=(InventoryContentPacket)p;
             ck(visible.put(part.getContainerId(),new ArrayList<>(part.getContents()))==null,"one full packet per container");
@@ -116,7 +160,7 @@ public final class EquipmentWire151Checks {
     static void sendOne(Method edit,Session session,PlayerInventory data,Map<Integer,List<ItemData>> visible,int menu)throws Exception{
         session.emitted.clear();edit.invoke(null,null,session,data,menu);
         ck(session.emitted.size()==1,"only changed slot emitted");
-        var p=session.emitted.getFirst();
+        var p=capture(session.emitted.getFirst());
         if(menu==OFF){
             ck(p instanceof InventoryContentPacket t&&t.getContainerId()==119&&t.getContents().size()==1,"offhand content on 119");
             visible.put(119,new ArrayList<>(((InventoryContentPacket)p).getContents()));
@@ -132,9 +176,10 @@ public final class EquipmentWire151Checks {
         ck(at(data,120,1).equals(item(body,null)),"body independent");
         ck(at(data,0,0).equals(item(main,null)),"main hand independent");
         ck(at(data,119,0).equals(item(off,null)),"offhand independent");
-        ck(at(data,120,2)==ItemData.AIR&&at(data,120,3)==ItemData.AIR,"unused armor slots unchanged");
+        ck(at(data,120,2).equals(ItemData.AIR)&&at(data,120,3).equals(ItemData.AIR),"unused armor slots unchanged");
     }
     public static void main(String[] args)throws Exception{
+        serialized=List.of(args).contains("--bedrock2259");
         DataComponentRegistryPopulator.load(GeyserResources.DEFAULT);
         var detached=exactBodies();
         var full=detached.getMethod("updateInventory",Object.class,GeyserSession.class,PlayerInventory.class);
@@ -171,6 +216,6 @@ public final class EquipmentWire151Checks {
                 a[HELMET]=empty;sendOne(edit,session,inv,client,HELMET);state(client,a[HELMET],a[CHEST],a[MAIN],a[OFF]);
             }
         }
-        System.out.println("B1352_NATIVE_EQUIPMENT_WIRE_SCOPED_PASS assertions="+n+" no_client_render=true");
+        System.out.println("B1352_NATIVE_EQUIPMENT_WIRE_SCOPED_PASS assertions="+n+" serialized2259="+serialized+" no_client_render=true");
     }
 }
