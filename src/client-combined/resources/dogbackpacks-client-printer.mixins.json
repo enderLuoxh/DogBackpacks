@@ -1,0 +1,9 @@
+{
+  "required": false,
+  "package": "work.jzrxh.dogbackpacks.printer.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "cn.bigblackdog.backpacks.client.OptionalPrinterGate",
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

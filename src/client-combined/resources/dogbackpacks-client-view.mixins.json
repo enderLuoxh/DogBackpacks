@@ -1,0 +1,9 @@
+{
+  "required": false,
+  "package": "cn.bigblackdog.backpacks.client.view.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "cn.bigblackdog.backpacks.client.OptionalViewGate",
+  "injectors": {
+    "defaultRequire": 0
+  }
+}

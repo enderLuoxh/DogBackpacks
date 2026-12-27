@@ -1,0 +1,9 @@
+/abi-input/
+/classes/
+/metadata/*
+!/metadata/release-ids.txt
+/printer-fixtures/
+/tests/
+__pycache__/
+*.jar
+*.log
