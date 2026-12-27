@@ -24,11 +24,8 @@ final class TrimPaper150 implements Opcodes {
     private static final String HAND_WEAR = PREFIX + "integration/HandWear150";
     private static final String FUSION_PROTECTION = PREFIX + "integration/FusionProtection";
     private static final String SLOT_GUARD = PREFIX + "integration/WearSlot151";
-    private static final String MENU_SCREEN = PREFIX + "menu/MenuScreen";
-    private static final String MENU_CONTROLLER = PREFIX + "menu/PaperMenuController";
-    private static final String PORTABLE_WORKBENCH = PREFIX + "menu/PortableWorkbench151";
     private static final String ESSENTIALS_HAT = PREFIX + "integration/EssentialsHat151";
-    private static final Set<String> REBUILT_CLASSES = Set.of(HOPPER,HAND_WEAR,SLOT_GUARD,PORTABLE_WORKBENCH,ESSENTIALS_HAT);
+    private static final Set<String> REBUILT_CLASSES = Set.of(HOPPER,HAND_WEAR,SLOT_GUARD,ESSENTIALS_HAT);
     private static final Set<String> STANDARD = Set.of("wearable.enabled", "wearable.collect-models",
         "wearable.use-models", "wearable.show-on-back", "portable-disc.enabled",
         "ui-overlay.enabled", "ui-overlay.bedrock", "native-pickup.enabled",
@@ -86,7 +83,7 @@ final class TrimPaper150 implements Opcodes {
         if(!hits.keySet().containsAll(Set.of("inventory-sizing","wearable.enabled","ui-overlay.enabled",
              OLD_SCOPE_SWITCH,"ground-hopper65.enabled","ground-radius62.enabled","portable-disc.enabled","carried-magnet.materials","incoming-item-root-ceiling","hand-wear-route","landing-startup-removed","duplicate-place-preflight")))
             throw new IllegalStateException("Expected 551C anchors missing: "+hits);
-        for (var branch:List.of("wear-armor-click","wear-armor-drag","portable-workbench-frame","portable-workbench-click","essentials-hat-enable","essentials-hat-disable"))
+        for (var branch:List.of("wear-armor-click","wear-armor-drag","settings-icon","essentials-hat-enable","essentials-hat-disable"))
             if (hits.getOrDefault(branch,0)!=1) throw new IllegalStateException("Unexpected "+branch+" anchors");
         entries.putAll(replacement);
         if (removed.size()!=27 || !removed.containsAll(DISTRIBUTION_REMOVALS))
@@ -108,13 +105,13 @@ final class TrimPaper150 implements Opcodes {
         if (node.name.equals(STARTUP))
             node.innerClasses.removeIf(c -> c.name.equals(LANDING)||c.name.startsWith(LANDING+"$"));
         boolean changed=false;
+        if (node.name.equals(PREFIX+"menu/PaperMenuUi")) {
+            for(var method:node.methods)for(var instruction:method.instructions.toArray())
+                if(instruction instanceof FieldInsnNode f&&f.owner.equals("org/bukkit/Material")&&f.name.equals("CRAFTING_TABLE")){
+                    f.name="PAPER"; changed=true; hits.merge("settings-icon",1,Integer::sum);
+                }
+        }
         for(var m:node.methods) {
-            if (node.name.equals(MENU_SCREEN) && m.name.equals("frame") && Type.getArgumentTypes(m.desc).length==6) {
-                decorateMenuFrame(m); changed=true;
-            }
-            if (node.name.equals(MENU_CONTROLLER)&&m.name.equals("click")) {
-                weavePortableWorkbench(m); changed=true;
-            }
             if (node.name.equals(FUSION_PROTECTION)&&(m.name.equals("click")||m.name.equals("drag"))) {
                 weaveSlotGuard(m); changed=true;
             }
@@ -252,39 +249,6 @@ final class TrimPaper150 implements Opcodes {
         var after=jump.getNext();
         for(var i=start;i!=after;) {var next=i.getNext(); if(i.getOpcode()>=0) m.instructions.remove(i); i=next;}
         hits.merge("duplicate-place-preflight",1,Integer::sum);
-    }
-
-    private static void decorateMenuFrame(MethodNode m) {
-        String frame="L"+MENU_SCREEN+"$Frame;";
-        var exits=Arrays.stream(m.instructions.toArray()).filter(i -> i.getOpcode()==ARETURN).toList();
-        if (exits.size()!=1 || !m.desc.endsWith(frame)) throw new IllegalStateException("Unexpected MenuScreen frame result");
-        m.instructions.insertBefore(exits.getFirst(),new MethodInsnNode(INVOKESTATIC,PORTABLE_WORKBENCH,"decorate","("+frame+")"+frame,false));
-        hits.merge("portable-workbench-frame",1,Integer::sum);
-    }
-
-    private static void weavePortableWorkbench(MethodNode m) {
-        String event="org/bukkit/event/inventory/InventoryClickEvent";
-        var get=Arrays.stream(m.instructions.toArray()).filter(i -> i instanceof MethodInsnNode c
-                && c.owner.equals(event)&&c.name.equals("getClick")).findFirst().orElseThrow();
-        var anchor=previousReal(get);var pass=previousReal(anchor);var stop=previousReal(pass);
-        if (!m.desc.equals("(L"+event+";)Z") || !local(anchor,ALOAD,1)
-                || pass.getOpcode()!=IRETURN||stop.getOpcode()!=ICONST_1
-                || !(previousReal(stop) instanceof JumpInsnNode gate)||gate.getOpcode()!=IFNE)
-            throw new IllegalStateException("Unexpected active menu click gate");
-        var instructions=new InsnList();
-        instructions.add(new VarInsnNode(ALOAD,1));
-        String frame="L"+MENU_SCREEN+"$Frame;";
-        instructions.add(new VarInsnNode(ALOAD,0));instructions.add(new FieldInsnNode(GETFIELD,MENU_CONTROLLER,"shown",frame));
-        instructions.add(new VarInsnNode(ALOAD,0));instructions.add(new FieldInsnNode(GETFIELD,MENU_CONTROLLER,"viewer","Lorg/bukkit/entity/Player;"));
-        instructions.add(new VarInsnNode(ALOAD,0));instructions.add(new FieldInsnNode(GETFIELD,MENU_CONTROLLER,"plugin","Lorg/bukkit/plugin/Plugin;"));
-        instructions.add(new MethodInsnNode(INVOKESTATIC,PORTABLE_WORKBENCH,"click",
-            "(L"+event+";"+frame+"Lorg/bukkit/entity/Player;Lorg/bukkit/plugin/Plugin;)Z",false));
-        var nativeClick=new LabelNode();instructions.add(new JumpInsnNode(IFEQ,nativeClick));
-        instructions.add(new InsnNode(ICONST_1));instructions.add(new InsnNode(IRETURN));
-        instructions.add(nativeClick);
-        instructions.add(new FrameNode(F_NEW,3,new Object[]{MENU_CONTROLLER,event,INTEGER},0,null));
-        m.instructions.insertBefore(anchor,instructions);m.maxStack=Math.max(4,m.maxStack);
-        hits.merge("portable-workbench-click",1,Integer::sum);
     }
 
     private static void weaveEssentialsHatLifecycle(MethodNode m,boolean enabling) {

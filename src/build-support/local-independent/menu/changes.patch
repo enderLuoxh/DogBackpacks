@@ -1,0 +1,258 @@
+diff --git a/ArmorBagStorage.java b/ArmorBagStorage.java
+index 38acf95..fe86e96 100644
+--- a/ArmorBagStorage.java
++++ b/ArmorBagStorage.java
+@@ -67,20 +67,4 @@ final class ArmorBagStorage implements BackpackEngine.Storage {
+     }
+     public ItemStack cursor(){return raw.cursor();}
+     public void cursor(ItemStack v){raw.cursor(v);}
+-    private boolean nestedId(ItemStack s,UUID id){
+-        if(!ArmorFusion.isFused(s))return false;
+-        return NmsMenuData.read(codec.bag(s)).instance().equals(id);
+-    }
+-    public boolean extraContains(UUID id){
+-        // Engine validates all ordinary loose bags in 0..35. Never overlook a second
+-        // occurrence inside another genuine fused carrier, including cursor/offhand.
+-        boolean match=false;
+-        int n=size.getAsInt();if(n<41||n>43)throw new IllegalStateException("unrecognized player inventory layout");
+-        for(int k=0;k<n;k++){
+-            var item=raw.get(k);
+-            if(k==source&&(fused?carriesExpected():BackpackEngine.sameBag(item,id)))continue;
+-            if(nestedId(item,id)||BackpackEngine.sameBag(item,id)){match=true;break;}
+-        }
+-        return match||nestedId(raw.cursor(),id)||BackpackEngine.sameBag(raw.cursor(),id);
+-    }
+ }
+diff --git a/BackpackEngine.java b/BackpackEngine.java
+index 12042f1..8425c63 100644
+--- a/BackpackEngine.java
++++ b/BackpackEngine.java
+@@ -43,7 +43,6 @@ public final class BackpackEngine {
+     /** Implementations must return and accept detached NMS item copies. */
+     public interface Storage {
+         int heldSlot();
+-        default boolean extraContains(UUID instance){return false;}
+         ItemStack get(int slot);
+         void set(int slot, ItemStack stack);
+         default ItemStack cursor(){throw new UnsupportedOperationException();}
+@@ -167,7 +166,6 @@ public final class BackpackEngine {
+         NmsMenuData.Bag parsed;
+         try {
+             parsed = NmsMenuData.read(root);
+-            if(storage.extraContains(parsed.instance()))return denied(Refusal.INVALID_ITEM,"背包实例重复，未打开。");
+             validateState(root, regular, heldSlot);
+         } catch (Rejected rejected) {
+             return denied(rejected.refusal(), rejected.detail());
+@@ -181,8 +179,7 @@ public final class BackpackEngine {
+         if(prior!=null){
+             // A transferred item may outlive the old GUI. Never steal an ambiguous or live lease.
+             try{
+-                if (!ItemStack.matches(prior.expectedRoot,root) || prior.boundStorage.extraContains(prior.instance)
+-                    || readLedger(prior.boundStorage,prior.heldSlot).stream().anyMatch(item->sameBag(item,prior.instance)))
++                if (!ItemStack.matches(prior.expectedRoot,root) || sameBag(prior.boundStorage.get(prior.heldSlot),prior.instance))
+                     return denied(Refusal.SESSION_BUSY,"这个背包已经在打开中");
+                 deactivate(prior);
+             }catch(RuntimeException|LinkageError unreadable){return denied(Refusal.SESSION_BUSY,"旧会话无法核验");}
+@@ -271,8 +268,6 @@ public final class BackpackEngine {
+             ItemStack stack = regular.get(i);
+             if (stack == null) throw new Rejected(Refusal.INVALID_ITEM, "物品栏存在空引用");
+             if (!stack.isEmpty()) checkAmount(stack);
+-            if(i!=heldSlot && sameBag(stack,bag.instance()))
+-                throw new Rejected(Refusal.INVALID_ITEM,"背包实例重复，未执行操作。");
+         }
+         for (ItemStack stack : bag.slots()) {
+             if (stack.isEmpty()) continue;
+@@ -324,7 +319,6 @@ public final class BackpackEngine {
+         if (!ItemStack.matches(root, session.expectedRoot)) {
+             throw new Rejected(Refusal.STALE, "主手背包已被替换或外部修改，当前打开会话失效");
+         }
+-        if(storage.extraContains(session.instance))throw new Rejected(Refusal.INVALID_ITEM,"背包实例重复，未执行操作。");
+         NmsMenuData.Bag bag = validateState(root, regular, heldSlot);
+         if (!bag.instance().equals(session.instance) || !bag.owner().equals(session.owner)
+                 || bag.revision() != session.revision) {
+@@ -560,7 +554,7 @@ public final class BackpackEngine {
+             if(!NmsMenuData.mightBeBackpack(root))continue;
+             var bag=NmsMenuData.read(root);
+             if(!instance.equals(bag.instance()))continue;
+-            if(found||owner==null||!permitsPassive(instance))return false;
++            if(owner==null||!permitsPassive(instance))return false;
+             ItemStack disc=PortableDiscSlot.read(root,codec);
+             if(disc.isEmpty()||org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(disc).getType()!=type)return false;
+             found=true;
+diff --git a/BackpackService.java b/BackpackService.java
+index 079edbf..64b97b4 100644
+--- a/BackpackService.java
++++ b/BackpackService.java
+@@ -366,9 +366,6 @@ public final class BackpackService implements Listener, PaperPortableDisc.Port {
+                 var s=raw.get(slot);
+                 if(ArmorFusion.isFused(s))extras.add(armorFusion.bag(s));else if(slot>=36)extras.add(s);
+             }
+-            // A cursor alone is not a playback location; never authorize duplicate held/cursor identity.
+-            var cursor=raw.cursor();
+-            if(ArmorFusion.isFused(cursor)?BackpackEngine.sameBag(armorFusion.bag(cursor),bag):BackpackEngine.sameBag(cursor,bag))return false;
+             return engine.retainsDisc(raw,player.getUniqueId(),bag,type,extras.toArray(ItemStack[]::new));
+         }catch(RuntimeException|LinkageError invalid){return false;}
+     }
+@@ -548,11 +545,11 @@ public final class BackpackService implements Listener, PaperPortableDisc.Port {
+                 var snap=engine.snapshot(session,storage);if(snap.revision()!=revision)return new PaperMenuController.Outcome(false,false,"物品栏已变化，请重试。");
+                 if(!remove){
+                     var real=WearSwap.live(viewer);int at=session.heldSlot();if(box.worn()||box.fused()||at<0||at>8||real.hand()!=at||!real.get(WearSwap.CHEST).isEmpty())return new PaperMenuController.Outcome(false,false,"请先腾出胸甲格。");
+-                    var expected=real.get(at);if(!BackpackEngine.sameBag(expected,session.instance())||box.extraContains(session.instance()))return new PaperMenuController.Outcome(false,false,"物品栏已变化。");
++                    var expected=real.get(at);if(!BackpackEngine.sameBag(expected,session.instance()))return new PaperMenuController.Outcome(false,false,"物品栏已变化。");
+                     var world=viewer.getWorld();var mode=viewer.getGameMode();var gate=new FusionEquip.ScreenGate(viewer,CraftItemStack.asBukkitCopy(expected),new org.bukkit.inventory.ItemStack(org.bukkit.Material.AIR));
+                     if(!gate.callEvent())return new PaperMenuController.Outcome(false,false,"现在不能穿上背包。");
+                     viewer.closeInventory(); // Releases this menu lease before moving any real item.
+-                    if(viewer.getWorld()!=world||viewer.getGameMode()!=mode||!real.ready()||real.hand()!=at||!ItemStack.matches(real.get(at),expected)||!real.get(WearSwap.CHEST).isEmpty()||box.extraContains(session.instance()))return new PaperMenuController.Outcome(false,false,"");
++                    if(viewer.getWorld()!=world||viewer.getGameMode()!=mode||!real.ready()||real.hand()!=at||!ItemStack.matches(real.get(at),expected)||!real.get(WearSwap.CHEST).isEmpty())return new PaperMenuController.Outcome(false,false,"");
+                     var status=WearSwap.run(engine,viewer.getUniqueId(),real,true);if(status==WearSwap.Status.OK)viewer.updateInventory();return new PaperMenuController.Outcome(status==WearSwap.Status.OK,false,"");
+                 }
+                 if(!box.worn())return new PaperMenuController.Outcome(false,false,"");
+@@ -653,10 +650,6 @@ public final class BackpackService implements Listener, PaperPortableDisc.Port {
+         private final Player player;
+         BukkitStorage(Player player) { this.player = player; }
+         @Override public int heldSlot() { return player.getInventory().getHeldItemSlot(); }
+-        @Override public boolean extraContains(UUID id){
+-            for(int i=36;i<player.getInventory().getSize();i++)if(BackpackEngine.sameBag(get(i),id))return true;
+-            return BackpackEngine.sameBag(cursor(),id);
+-        }
+         @Override public ItemStack cursor(){return CraftItemStack.asNMSCopy(player.getItemOnCursor());}
+         @Override public void cursor(ItemStack item){player.setItemOnCursor(CraftItemStack.asBukkitCopy(item));}
+         @Override public ItemStack get(int slot) {
+diff --git a/FusionPassiveAccess.java b/FusionPassiveAccess.java
+index e658d34..c31d3ea 100644
+--- a/FusionPassiveAccess.java
++++ b/FusionPassiveAccess.java
+@@ -20,23 +20,18 @@ final class FusionPassiveAccess {
+             var bag=joined?fusion.bag(chest):chest;
+             if(enabled(engine,user,bag,CarriedModules.Kind.PICKUP)){
+                 var s=new ArmorBagStorage(real,fusion,size,ArmorBagStorage.WORN,joined);
+-                return !s.extraContains(NmsMenuData.read(bag).instance())?s:null;
++                return s;
+             }
+         }
+         // Preserve the existing lowest-storage-slot selection policy for all loose bags.
+-        // Reject duplicates of the chosen bag hidden in another fused chestplate, too.
+         var old=NativePickupAdapter.carried(engine,user,real);
+         if(old==null){ // An actual offhand slot, not an additional inventory.
+-            var seen=new java.util.HashSet<UUID>();for(int i=0;i<36;i++){var x=real.get(i);if(NmsMenuData.mightBeBackpack(x)&&!seen.add(NmsMenuData.read(x).instance()))return null;}
+             var off=real.get(40);if(!enabled(engine,user,off,CarriedModules.Kind.PICKUP))return null;
+-            var target=new ArmorBagStorage(real,fusion,size,ArmorBagStorage.WORN,40,false);return target.extraContains(NmsMenuData.read(off).instance())?null:target;
++            var target=new ArmorBagStorage(real,fusion,size,ArmorBagStorage.WORN,40,false);return target;
+         }
+-        int slot=old.heldSlot();var id=NmsMenuData.read(old.get(slot)).instance();
+-        var filtered=new ArmorBagStorage(real,fusion,size,slot,false);
+-        if(filtered.extraContains(id))return null;
++        int slot=old.heldSlot();
+         return new BackpackEngine.Storage(){
+             public int heldSlot(){return slot;}
+-            public boolean extraContains(UUID target){return filtered.extraContains(target);}
+             public ItemStack get(int n){return real.get(n);}
+             public void set(int n,ItemStack v){real.set(n,v);}
+             public ItemStack cursor(){return real.cursor();}
+@@ -53,11 +48,10 @@ final class FusionPassiveAccess {
+         for(int addr:new int[]{ArmorBagStorage.WORN,real.heldSlot()}){
+             boolean worn=addr==ArmorBagStorage.WORN;int physical=worn?ArmorBagStorage.CHEST:addr;
+             var shell=real.get(physical);var fused=ArmorFusion.isFused(shell);
+-            if(worn&&!fused)continue;
++            if(worn&&!fused&&!NmsMenuData.mightBeBackpack(shell))continue;
+             var bag=fused?fusion.bag(shell):shell;
+             if(!enabled(engine,player,bag,CarriedModules.Kind.MAGNET))continue;
+-            var id=NmsMenuData.read(bag).instance();var s=new ArmorBagStorage(real,fusion,size,addr,fused);
+-            if(s.extraContains(id))return null;
++            var id=NmsMenuData.read(bag).instance();
+             return new MagnetProof(player,id,physical,shell.copy(),real,engine);
+         }
+         return null;
+diff --git a/FusionRecipes.java b/FusionRecipes.java
+index c599db2..b99f7e2 100644
+--- a/FusionRecipes.java
++++ b/FusionRecipes.java
+@@ -49,12 +49,8 @@ final class FusionRecipes implements Listener {
+         if(view.getType()!=InventoryType.WORKBENCH||!allowed(view.getPlayer()))return ItemStack.EMPTY;
+         var result=prepare(fusion,engine,view.getPlayer().getUniqueId(),Arrays.stream(inv.getMatrix()).map(CraftItemStack::asNMSCopy).toList());
+         if(result.isEmpty())return result;
+-        var id=NmsMenuData.read(fusion.bag(result)).instance();var p=(Player)view.getPlayer();
+-        if(hasId(nms(view.getCursor()),id))return ItemStack.EMPTY;
+-        for(int i=0;i<p.getInventory().getSize();i++)if(hasId(nms(p.getInventory().getItem(i)),id))return ItemStack.EMPTY;
+         return result;
+     }
+-    private boolean hasId(ItemStack item,UUID id){return BackpackEngine.sameBag(item,id)||(token(item)&&BackpackEngine.sameBag(fusion.bag(item),id));}
+     @EventHandler(priority=EventPriority.HIGHEST) public void prepare(PrepareItemCraftEvent e){
+         if(!fusionKey(e.getRecipe(),plugin))return;
+         try{var result=shown(e.getInventory(),e.getView());var prior=nms(e.getInventory().getResult());
+@@ -127,8 +123,6 @@ final class FusionRecipes implements Listener {
+                     public ItemStack get(int n){return n==36?nms(smith.getInputEquipment()):nms(p.getInventory().getItem(n));}
+                     public void set(int n,ItemStack value){var b=value.isEmpty()?null:CraftItemStack.asBukkitCopy(value);
+                         if(n==36)smith.setInputEquipment(b);else p.getInventory().setItem(n,b);}
+-                    public int extras(UUID id){int n=hasId(nms(p.getItemOnCursor()),id)?1:0;
+-                        for(int i=36;i<p.getInventory().getSize();i++)if(hasId(nms(p.getInventory().getItem(i)),id))n++;return n;}
+                 };
+                 var result=FusionSplit.run(engine,fusion,p.getUniqueId(),port,src,expected);
+                 if(result==FusionSplit.Result.OK){if(own!=null)p.closeInventory();else smith.setResult(null);
+diff --git a/FusionSplit.java b/FusionSplit.java
+index 20cfcd8..d72d264 100644
+--- a/FusionSplit.java
++++ b/FusionSplit.java
+@@ -7,32 +7,28 @@ import net.minecraft.world.item.ItemStack;
+ /** Two outputs, one synchronous commit, with compensating writes only after positive identity readback. */
+ final class FusionSplit {
+     enum Result { OK,FULL,DENIED,QUARANTINED }
+-    interface Port { ItemStack get(int position);void set(int position,ItemStack item);boolean ready();int extras(UUID bag); }
++    interface Port { ItemStack get(int position);void set(int position,ItemStack item);boolean ready(); }
+     /** Source is player hand (0..8) or smithing equipment (36). Two outputs go to real player inventory. */
+     static Result run(BackpackEngine engine,ArmorFusion fusion,UUID player,Port port,int source,ItemStack expected){
+-        if(source<0||source>8&&source!=36)return Result.DENIED;
++        if(source<0||source>36)return Result.DENIED;
+         try{
+             if(!port.ready()||!engine.canDress(player))return Result.DENIED;
+             List<ItemStack> before=new ArrayList<>();for(int i=0;i<(source==36?37:36);i++)before.add(port.get(i).copy());
+             if(!ItemStack.matches(before.get(source),expected))return Result.DENIED;
+             var parts=fusion.split(expected);var id=NmsMenuData.read(parts.bag()).instance();engine.checkCraftRoot(parts.bag(),player);
+-            if(port.extras(id)!=0)return Result.DENIED;
+             int a=source==36?-1:source,b=-1;
+             for(int n=0;n<36;n++){int i=(n+9)%36;
+-                if(i!=source){var item=before.get(i);
+-                    if(BackpackEngine.sameBag(item,id))return Result.DENIED;
+-                    if(ArmorFusion.isFused(item)&&BackpackEngine.sameBag(fusion.bag(item),id))return Result.DENIED;}
+                 if(i!=source&&before.get(i).isEmpty()){if(a<0)a=i;else if(b<0)b=i;}
+             }
+-            if(a<0||b<0)return Result.FULL;if(!port.ready()||!same(port,before)||port.extras(id)!=0)return Result.DENIED;
++            if(a<0||b<0)return Result.FULL;if(!port.ready()||!same(port,before))return Result.DENIED;
+             var after=new ArrayList<>(before);after.set(source,ItemStack.EMPTY);after.set(a,parts.armor());after.set(b,parts.bag());
+             try{if(source!=a)port.set(source,ItemStack.EMPTY);port.set(a,parts.armor().copy());port.set(b,parts.bag().copy());
+-                if(!port.ready()||!same(port,after)||port.extras(id)!=0)throw new IllegalStateException("split verification");return Result.OK;
++                if(!port.ready()||!same(port,after))throw new IllegalStateException("split verification");return Result.OK;
+             }catch(RuntimeException|LinkageError failure){
+                 try{
+                     // Do not restore a source when any unrelated mutation or ownership change makes the image ambiguous.
+                     for(int i=0;i<before.size();i++)if(i!=a&&i!=b&&i!=source&&!ItemStack.matches(port.get(i),before.get(i)))throw new IllegalStateException();
+-                    if(!port.ready()||port.extras(id)!=0)throw new IllegalStateException();
++                    if(!port.ready())throw new IllegalStateException();
+                     if(ItemStack.matches(port.get(b),parts.bag()))port.set(b,ItemStack.EMPTY);
+                     if(ItemStack.matches(port.get(a),parts.armor()))port.set(a,ItemStack.EMPTY);
+                     if(port.get(b).isEmpty()&&(a==source||port.get(a).isEmpty())&&port.get(source).isEmpty())port.set(source,expected.copy());
+diff --git a/NativePickupAdapter.java b/NativePickupAdapter.java
+index 6d220f8..a8ef7c1 100644
+--- a/NativePickupAdapter.java
++++ b/NativePickupAdapter.java
+@@ -43,12 +43,10 @@ public final class NativePickupAdapter implements PaperNativePickup.Port {
+     /** Pin the first enabled, owned, unique root. Never retry a different bag after a failed transfer. */
+     static BackpackEngine.Storage carried(BackpackEngine engine, UUID owner, BackpackEngine.Storage source) {
+         int index=-1;
+-        var seen=new java.util.HashSet<UUID>();
+         for(int slot=0;slot<BackpackEngine.PLAYER_SLOTS;slot++){
+             var root=source.get(slot);
+             if(!cn.bigblackdog.backpacks.menu.NmsMenuData.mightBeBackpack(root))continue;
+             var bag=cn.bigblackdog.backpacks.menu.NmsMenuData.read(root);
+-            if(!seen.add(bag.instance()))return null;
+             if(index<0&&owner!=null&&engine.permitsPassive(bag.instance())
+                     &&CarriedModules.isOn(CarriedModules.read(root,bag.profile().tier().modules),CarriedModules.Kind.PICKUP))
+                 index=slot;
+@@ -57,7 +55,6 @@ public final class NativePickupAdapter implements PaperNativePickup.Port {
+         final int selected=index;
+         return new BackpackEngine.Storage(){
+             public int heldSlot(){return selected;}
+-            public boolean extraContains(UUID instance){return source.extraContains(instance);}
+             public ItemStack get(int slot){return source.get(slot);}
+             public void set(int slot,ItemStack value){source.set(slot,value);}
+         };

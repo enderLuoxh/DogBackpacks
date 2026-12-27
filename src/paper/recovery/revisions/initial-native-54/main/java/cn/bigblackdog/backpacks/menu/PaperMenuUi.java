@@ -118,7 +118,7 @@ public final class PaperMenuUi {
             case RESTOCK -> Material.CHEST;
             case LOCK -> Material.IRON_BARS;
             case MEMORY -> Material.BOOK;
-            case TOOLS,EXTRAS -> Material.CRAFTING_TABLE;
+            case TOOLS,EXTRAS -> Material.PAPER;
             case FILTER,MODE_HELP -> Material.OAK_SIGN;
             case UPGRADE -> Material.BOOK;
             case UPGRADE_PRIMARY,UPGRADE_SECONDARY,GUIDE_BAG -> throw new IllegalStateException("recipe preview must use tier model");

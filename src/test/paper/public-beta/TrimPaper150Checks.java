@@ -77,7 +77,7 @@ public final class TrimPaper150Checks {
         slots.set(0,root);slots.set(27,extra);
         return new Storage(slots);
     }
-    static void budgets(BackpackNbt codec,BackpackEngine engine,boolean baseline) {
+    static void budgets(BackpackNbt codec,BackpackEngine engine,boolean baseline,boolean duplicateReads,boolean independent) {
         var shulker=new ItemStack(Items.SHULKER_BOX);
         shulker.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(payload('s',9000))));
         check(codec.measureItem(shulker,Integer.MAX_VALUE)>8192,"fixture must hit old single-item budget");
@@ -94,8 +94,15 @@ public final class TrimPaper150Checks {
             engine.close(attempt.session());
         }
         check(ItemStack.matches(real.get(0),root)&&ItemStack.matches(real.get(27),shulker),"opening does not touch inventory");
-        var duplicate=engine.open(OWNER,storage(root,root.copy()));
-        check(!duplicate.ok()&&duplicate.refusal()==BackpackEngine.Refusal.INVALID_ITEM,"duplicated canonical root refused");
+        var duplicated=storage(root,root.copy());
+        var duplicate=engine.open(OWNER,duplicated);
+        if(duplicateReads||independent){
+            check(duplicate.ok()&&engine.snapshot(duplicate.session(),duplicated)!=null,"duplicate can be viewed safely");
+            var edit=engine.submit(duplicate.session(),duplicated,duplicate.session().revision(),
+                    new MenuRules.Request(MenuRules.Action.SORT,-1,false,MenuRules.Filter.ALL,""));
+            if(independent)check(edit.ok(),"same-number items can be edited independently"); else check(!edit.ok()&&edit.refusal()==BackpackEngine.Refusal.INVALID_ITEM,"legacy duplicate read-only mode");
+            engine.close(duplicate.session());
+        }else check(!duplicate.ok()&&duplicate.refusal()==BackpackEngine.Refusal.INVALID_ITEM,"old build refused duplicated root");
         var heavy=oversizedRoot();
         check(codec.measureItem(heavy,Integer.MAX_VALUE)>65536,"oversize root fixture");
         var denied=engine.open(OWNER,storage(heavy,ItemStack.EMPTY));
@@ -341,7 +348,7 @@ public final class TrimPaper150Checks {
         p.current=p.view(null);
     }
 
-    static void portableWorkbench(Actor p,BackpackNbt codec,BackpackEngine engine,boolean baseline) {
+    static void physicalWorkbenchOnly(Actor p,BackpackNbt codec,BackpackEngine engine) {
         p.mode=GameMode.SURVIVAL;p.sneak=false;
         var sessionBag=bag();var ingredient=bag();
         p.load(sessionBag,ItemStack.EMPTY,ItemStack.EMPTY,ItemStack.EMPTY);
@@ -353,11 +360,8 @@ public final class TrimPaper150Checks {
         check(p.nextTick.size()==1,"real Settings button queues one job");
         p.nextTick.removeFirst().run();
         var settings=p.current.getTopInventory().getItem(24);
-        if (baseline) {
-            check(settings==null||settings.isEmpty(),"baseline has no portable workbench in backpack settings");
-            p.close();return;
-        }
-        check(settings!=null&&settings.getType()==Material.CRAFTING_TABLE,"actual settings slot paints native workbench shortcut");
+        check(settings==null||settings.isEmpty(),"backpack settings have no portable shortcut");
+        p.close();
         // Build a normal 3x3 view fixture; stock paper placeholder can only become a signed union through official FusionRecipes.
         var recipe=new ShapelessRecipe(new NamespacedKey("dogbackpacksintegration","fuse_leather"),
             b(new ItemStack(Items.PAPER)));
@@ -371,33 +375,19 @@ public final class TrimPaper150Checks {
             case "getResult","getItem"->result[0];case "setResult"->{result[0]=(org.bukkit.inventory.ItemStack)args[0];yield null;}
             default->null;
         });
-        p.service.onInventoryClick(new InventoryClickEvent(p.current,InventoryType.SlotType.CONTAINER,24,
-            ClickType.LEFT,InventoryAction.PICKUP_ALL));
-        check(p.nextTick.size()==1&&p.nativeWorkbenchOpens==0,"workbench is queued after click");
-        p.nextTick.removeFirst().run();
-        check(p.nativeWorkbenchOpens==1&&p.current.getType()==InventoryType.WORKBENCH&&!p.open(),
-            "native workbench replaces backpack and releases old session");
+        p.current=p.view(p.station);
+        check(p.current.getType()==InventoryType.WORKBENCH&&!p.open(),"physical workbench remains available");
         var handler=new FusionRecipes(p.plugin,engine,new ArmorFusion(codec));
         handler.prepare(new PrepareItemCraftEvent(p.station,p.current,false));
         check(ArmorFusion.isFused(n(result[0])),"same official fusion handler produces signed armor in 3x3 view");
         var collect=new CraftItemEvent(recipe,p.current,InventoryType.SlotType.RESULT,0,ClickType.LEFT,InventoryAction.PICKUP_ALL);
         handler.craft(collect);
         check(!collect.isCancelled(),"matching native workbench craft uses ordinary vanilla consumption");
-        check(ItemStack.matches(n(p.slots[0]),sessionBag),"opening workbench does not consume source backpack");
+        check(ItemStack.matches(n(p.slots[0]),sessionBag),"physical workbench leaves the other backpack untouched");
         p.close();
-        p.click(Action.RIGHT_CLICK_AIR,EquipmentSlot.HAND,sessionBag,false);
-        p.service.onInventoryClick(new InventoryClickEvent(p.current,InventoryType.SlotType.CONTAINER,53,
-            ClickType.LEFT,InventoryAction.PICKUP_ALL));
-        p.nextTick.removeFirst().run();
-        p.service.onInventoryClick(new InventoryClickEvent(p.current,InventoryType.SlotType.CONTAINER,24,
-            ClickType.LEFT,InventoryAction.PICKUP_ALL));
-        check(p.nextTick.size()==1,"second native shortcut queued");
-        p.close();
-        p.nextTick.removeFirst().run();
-        check(p.nativeWorkbenchOpens==1&&!p.open(),"close before workbench tick prevents stale reopen");
     }
 
-    static void equipmentIdentity(Actor actor) {
+    static void equipmentIdentity(Actor actor,boolean allowCopies) {
         actor.mode=GameMode.SURVIVAL;
         actor.sneak=false;
         var primary=bag();var offhand=bag();var worn=NmsMenuData.dress(bag(),MenuRules.Tier.LEATHER);
@@ -427,7 +417,7 @@ public final class TrimPaper150Checks {
                 "opening one of two visually identical hand bags never copies it to armor");
         actor.load(primary,worn,helmet,primary.copy());
         actor.click(Action.RIGHT_CLICK_AIR,EquipmentSlot.HAND,primary,false);
-        check(!actor.open(),"similar appearance valid, actual same instance twice refused");
+        check(actor.open()==allowCopies,"open behavior matches policy with same-number offhand"); check(ItemStack.matches(n(actor.slots[40]),primary),"offhand unchanged");
         check(ItemStack.matches(n(actor.slots[39]),helmet),"diagnostic never alters helmet");
     }
 
@@ -606,14 +596,14 @@ public final class TrimPaper150Checks {
         }
         var codec=new BackpackNbt(RegistryOps.create(NbtOps.INSTANCE,world));
         var engine=new BackpackEngine(codec,BackpackEngine.Limits.CONSERVATIVE,i->false,()->true,(i,t)->false);
-        budgets(codec,engine,baseline);
+        budgets(codec,engine,baseline,Arrays.asList(args).contains("duplicate-reads"),Arrays.asList(args).contains("independent"));
         var actor=new Actor(codec,engine);
         if(!baseline) essentialsHat(actor,new ArmorFusion(codec));
         gestures(actor,baseline);
-        equipmentIdentity(actor);
+        equipmentIdentity(actor,Arrays.asList(args).contains("independent")||Arrays.asList(args).contains("duplicate-reads"));
         craftedWithUnrelatedShulker(actor,engine,baseline);
         armorDestinations(actor,codec,baseline);
-        portableWorkbench(actor,codec,engine,baseline);
+        physicalWorkbenchOnly(actor,codec,engine);
         if(!baseline) hoppers(actor);
         new java.io.PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true, java.nio.charset.StandardCharsets.UTF_8)
             .println("PAPER150_OK baseline="+baseline+" assertions="+assertions);

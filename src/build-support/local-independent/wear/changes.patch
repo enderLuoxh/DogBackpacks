@@ -1,0 +1,170 @@
+diff --git a/CarriedWear.java b/CarriedWear.java
+index 4703d1e..41803aa 100644
+--- a/CarriedWear.java
++++ b/CarriedWear.java
+@@ -71,7 +71,7 @@ final class CarriedWear implements Listener {
+                     ||!p.getItemOnCursor().isEmpty())return Result.UNCHANGED;
+             var header=header(p.getInventory().getItem(slot));
+             if(!matches(header,owner,bag)||revision!=null&&header.revision()!=revision
+-                    ||!engine.permitsPassive(bag)||!unique(p,bag)||!reserveSnapshotCheck())return Result.UNCHANGED;
++                    ||!engine.permitsPassive(bag)||!reserveSnapshotCheck())return Result.UNCHANGED;
+             Object proof=safeBoundary(p,true);
+             if(proof==null)return Result.UNCHANGED;
+             // More work above never grants a lease. Keep only slot and identity after the last live proof.
+@@ -153,19 +153,6 @@ final class CarriedWear implements Listener {
+     private static NmsMenuData.BagHeader header(org.bukkit.inventory.ItemStack item){
+         return NmsMenuData.projectionHeader(CraftItemStack.asNMSCopy(item));
+     }
+-    private static boolean unique(Player p,UUID instance){
+-        var inv=p.getInventory();
+-        int n=0;
+-        for(var group:new org.bukkit.inventory.ItemStack[][]{
+-                inv.getStorageContents(),inv.getArmorContents(),inv.getExtraContents(),
+-                new org.bukkit.inventory.ItemStack[]{p.getItemOnCursor()}}){
+-            for(var item:group){
+-                var h=header(item);
+-                if(h!=null&&h.instance().equals(instance)&&++n>1)return false;
+-            }
+-        }
+-        return n==1;
+-    }
+ 
+     @EventHandler(priority=EventPriority.MONITOR) public void slot(PlayerInventorySlotChangeEvent e){
+         var p=e.getPlayer();var owner=p.getUniqueId();var pin=pins.get(owner);
+diff --git a/CraftDyes.java b/CraftDyes.java
+index c1881a3..1703e90 100644
+--- a/CraftDyes.java
++++ b/CraftDyes.java
+@@ -61,14 +61,6 @@ final class CraftDyes {
+     static ItemStack forViewer(BackpackEngine engine,HumanEntity actor,List<ItemStack> grid){
+         if(actor==null||actor.getGameMode()==GameMode.SPECTATOR||!actor.hasPermission("dogbackpacks.integration.use"))return ItemStack.EMPTY;
+         var out=prepare(engine,actor.getUniqueId(),grid);if(out.isEmpty())return out;
+-        var id=NmsMenuData.projectionHeader(out).instance();
+-        // The physical input is in the crafting matrix, not the player's real slots or carried cursor.
+-        var inventory=actor.getInventory();if(inventory==null)return ItemStack.EMPTY;
+-        for(var i:inventory.getContents())if(sameId(i,id))return ItemStack.EMPTY;
+-        return sameId(actor.getItemOnCursor(),id)?ItemStack.EMPTY:out;
+-    }
+-    private static boolean sameId(org.bukkit.inventory.ItemStack i,UUID id){
+-        if(i==null)return false;
+-        var raw=CraftItemStack.unwrap(i);return NmsMenuData.mightBeBackpack(raw)&&NmsMenuData.projectionHeader(raw).instance().equals(id);
++        return out;
+     }
+ }
+diff --git a/CreativeBagMoves.java b/CreativeBagMoves.java
+index d7523d1..852b74d 100644
+--- a/CreativeBagMoves.java
++++ b/CreativeBagMoves.java
+@@ -28,11 +28,6 @@ final class CreativeBagMoves {
+     private static boolean accepts(int slot,ItemStack item){return slot!=CHEST||item.isEmpty()||ArmorFusion.isFused(item)||NmsMenuData.mightBeBackpack(item);}
+     private List<ItemStack> image(Slots s){var a=new ArrayList<ItemStack>();a.add(s.get(CURSOR).copy());for(int i=0;i<s.size();i++)a.add(s.get(i).copy());return a;}
+     private boolean matches(Slots s,List<ItemStack> image){if(s.size()+1!=image.size())return false;for(int i=CURSOR;i<s.size();i++)if(!same(s.get(i),image.get(i+1)))return false;return true;}
+-    private boolean unique(UUID actor,List<ItemStack> items,Set<UUID> ids){
+-        int seen=0;for(var a:items)if(special(a)){var b=root(a);var id=NmsMenuData.read(b).instance();
+-            if(ids.contains(id)){if(a.getCount()!=1)return false;engine.checkCraftRoot(b,actor);seen++;}}
+-        return seen==ids.size();
+-    }
+     Result route(UUID actor,Slots s,int raw,ItemStack proposed){
+         if(!s.ready()||s.size()<41||s.size()>43)return Result.DENY;
+         int dest=local(raw);if(dest<0)return Result.DENY;
+@@ -57,8 +52,13 @@ final class CreativeBagMoves {
+                 if(!accepts(dest,before.get(source+1))||(dest==CHEST&&!existing.isEmpty()&&NmsMenuData.mightBeBackpack(before.get(source+1))))return Result.DENY;
+             }
+             int a=pick?dest:source,b=pick?CURSOR:dest;var send=before.get(a+1);var back=before.get(b+1);
+-            if(special(send))ids.add(NmsMenuData.read(root(send)).instance());if(special(back))ids.add(NmsMenuData.read(root(back)).instance());
+-            if((ids.isEmpty()&&!tracking)||!unique(actor,before,ids)||!s.allowed(a,b,send,back))return Result.DENY;
++            for(var moving:List.of(send,back))if(special(moving)){
++                if(moving.getCount()!=1)return Result.DENY;
++                var bag=root(moving);
++                engine.checkCraftRoot(bag,actor);
++                ids.add(NmsMenuData.read(bag).instance());
++            }
++            if((ids.isEmpty()&&!tracking)||!s.allowed(a,b,send,back))return Result.DENY;
+             var targetAfter=send;var sourceAfter=back;
+             if(tracking&&a==CURSOR&&!special(send)&&!special(back)&&!proposed.isEmpty()&&ItemStack.isSameItemSameComponents(send,proposed)&&(back.isEmpty()||ItemStack.isSameItemSameComponents(back,send))){
+                 int old=back.isEmpty()?0:back.getCount(),n=proposed.getCount()-old;
+diff --git a/FusionEquip.java b/FusionEquip.java
+index b17a79e..0bbb69a 100644
+--- a/FusionEquip.java
++++ b/FusionEquip.java
+@@ -35,11 +35,7 @@ final class FusionEquip implements Listener {
+             var bag=fusion.bag(from);engine.checkCraftRoot(bag,actor);affected.add(NmsMenuData.read(bag).instance());
+             if(ArmorFusion.isFused(to)||NmsMenuData.mightBeBackpack(to)){
+                 var other=ArmorFusion.isFused(to)?fusion.bag(to):to;engine.checkCraftRoot(other,actor);
+-                if(!affected.add(NmsMenuData.read(other).instance()))return Result.DENIED;
+-            }
+-            for(int i=0;i<s.size();i++)if(i!=src&&i!=CHEST){var item=s.get(i);
+-                if(ArmorFusion.isFused(item))item=fusion.bag(item);
+-                if(NmsMenuData.mightBeBackpack(item)&&affected.contains(NmsMenuData.read(item).instance()))return Result.DENIED;
++                affected.add(NmsMenuData.read(other).instance());
+             }
+             if(!s.ready()||!eq(s.get(src),from)||!eq(s.get(CHEST),to))return Result.DENIED;
+             try{
+diff --git a/PrinterMaterialBridge.java b/PrinterMaterialBridge.java
+index 832852f..8ab454a 100644
+--- a/PrinterMaterialBridge.java
++++ b/PrinterMaterialBridge.java
+@@ -222,7 +222,6 @@ final class PrinterMaterialBridge implements PluginMessageListener,Listener,Auto
+             if(material(prototype)==null||!slots.ready()||!mayTransfer(slots,prototype)||!guard.getAsBoolean()||!engine.canDress(owner))
+                 return Result.UNCHANGED;
+             var before=new ArrayList<ItemStack>(WearSwap.SIZE);
+-            var ids=new HashSet<UUID>();
+             var sources=new Source[WearSwap.SIZE];
+             int dest=-1;
+             for(int i=0;i<WearSwap.SIZE;i++){
+@@ -237,7 +236,6 @@ final class PrinterMaterialBridge implements PluginMessageListener,Listener,Auto
+                     continue;
+                 }
+                 var bag=NmsMenuData.read(inner);
+-                if(!ids.add(bag.instance()))return Result.UNCHANGED;
+                 sources[i]=new Source(it,inner,bag,fused);
+             }
+             if(dest<0)return Result.UNCHANGED;
+diff --git a/WearSwap.java b/WearSwap.java
+index eebb15e..f6ddd7b 100644
+--- a/WearSwap.java
++++ b/WearSwap.java
+@@ -47,11 +47,8 @@ final class WearSwap {
+     }
+     private static List<ItemStack> snapshot(Slots slots,boolean includeCursor){
+         var items=new ArrayList<ItemStack>();
+-        var ids=new HashSet<UUID>();
+         for(int i=0;i<SIZE+(includeCursor?1:0);i++){
+             var item=get(slots,i).copy();
+-            if(NmsMenuData.mightBeBackpack(item)&&!ids.add(NmsMenuData.read(item).instance()))
+-                throw new IllegalArgumentException("duplicate backpack");
+             items.add(item);
+         }
+         return items;
+@@ -141,12 +138,6 @@ final class WearSwap {
+             var root=codec==null?chest:codec.bag(chest);
+             engine.checkCraftRoot(root,actor);
+             UUID id=NmsMenuData.read(root).instance();
+-            if(codec!=null){
+-                for(int i=0;i<before.inventory.size();i++)if(i!=source){var other=before.inventory.get(i);
+-                    if(ArmorFusion.isFused(other))other=codec.bag(other);
+-                    if(NmsMenuData.mightBeBackpack(other)&&NmsMenuData.read(other).instance().equals(id))return Status.DENIED;
+-                }
+-            }
+             var result=(codec==null&&source==CHEST)?NmsMenuData.undress(chest):chest.copy();
+             engine.checkCraftRoot(codec==null?result:codec.bag(result),actor);
+             int destination=cursor?-1:findRegular(before.inventory);
+@@ -187,16 +178,9 @@ final class WearSwap {
+     private static CursorImage cursorImage(Slots slots){
+         int size=slots.physicalSize();
+         if(size<41||size>43)throw new IllegalArgumentException("unsupported Paper inventory layout");
+-        var seen=new HashSet<UUID>();
+         var inventory=new ArrayList<ItemStack>(size);
+-        for(int i=0;i<size;i++)inventory.add(copyUnique(slots.get(i),seen));
+-        return new CursorImage(inventory,copyUnique(slots.cursor(),seen));
+-    }
+-    private static ItemStack copyUnique(ItemStack item,Set<UUID> seen){
+-        var copy=item.copy();
+-        if(NmsMenuData.mightBeBackpack(copy)&&!seen.add(NmsMenuData.read(copy).instance()))
+-            throw new IllegalArgumentException("duplicate backpack");
+-        return copy;
++        for(int i=0;i<size;i++)inventory.add(slots.get(i).copy());
++        return new CursorImage(inventory,slots.cursor().copy());
+     }
+     private static boolean matchesCursorImage(Slots slots,CursorImage expected){
+         if(slots.physicalSize()!=expected.inventory.size()||!ItemStack.matches(slots.cursor(),expected.cursor))return false;
