@@ -1,0 +1,5 @@
+namespace: dogbackpacks
+version: '0.1.0'
+author: DogBackpacks
+description: 'GPLv3 legacy model candidate; stage separately before use'
+enable: true

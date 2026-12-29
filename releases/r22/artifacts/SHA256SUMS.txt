@@ -1,0 +1,2 @@
+d3ec1d316c1f95dd04876dfca223f2e12ad8b2b5a89192c3aea3b3e951d6a748  DogBackpacks-1.0.jar
+87cfed998ab9af4015fe3a2871099d76acb890a76380dd61e48de710f3cd7f3c  DogBackpacks-Geyser.jar

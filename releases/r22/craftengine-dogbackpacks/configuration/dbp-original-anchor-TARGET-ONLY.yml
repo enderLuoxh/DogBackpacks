@@ -1,0 +1,23 @@
+blocks:
+  dogbackpacks:placed_original_anchor:
+    loot:
+      pools: []
+    settings:
+      hardness: 1.0
+      resistance: 2.0
+      push_reaction: block
+      is_suffocating: false
+      is_redstone_conductor: false
+      can_occlude: false
+      is_view_blocking: false
+      light_dampening: 0
+      sounds:
+        break: minecraft:block.wool.break
+        hit: minecraft:block.wool.hit
+        place: minecraft:block.wool.place
+    states:
+      id: 2916
+      appearances:
+        invisible: { state: 'minecraft:heavy_weighted_pressure_plate[power=6]', model: { path: dogbackpacks:block/ground_original_anchor } }
+      variants:
+        default: { appearance: invisible }

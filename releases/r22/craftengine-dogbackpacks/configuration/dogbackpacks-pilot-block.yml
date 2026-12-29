@@ -1,0 +1,27 @@
+blocks:
+  dogbackpacks:placed_iron:
+    loot:
+      pools: []
+    settings:
+      hardness: 1.0
+      resistance: 2.0
+      push_reaction: block
+      is_suffocating: false
+      is_redstone_conductor: false
+      sounds:
+        break: minecraft:block.wool.break
+        hit: minecraft:block.wool.hit
+        place: minecraft:block.wool.place
+    states:
+      properties:
+        facing: { type: horizontal_direction, default: north }
+      appearances:
+        north: { auto_state: mushroom, model: { path: dogbackpacks:block/backpack/iron, y: 0 } }
+        east: { auto_state: mushroom, model: { path: dogbackpacks:block/backpack/iron, y: 90 } }
+        south: { auto_state: mushroom, model: { path: dogbackpacks:block/backpack/iron, y: 180 } }
+        west: { auto_state: mushroom, model: { path: dogbackpacks:block/backpack/iron, y: 270 } }
+      variants:
+        "facing=north": { appearance: north }
+        "facing=east": { appearance: east }
+        "facing=south": { appearance: south }
+        "facing=west": { appearance: west }

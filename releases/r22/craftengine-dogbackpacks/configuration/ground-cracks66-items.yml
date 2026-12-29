@@ -1,0 +1,62 @@
+items:
+  dogbackpacks:ground_break64/cardinal_0:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/cardinal_0
+  dogbackpacks:ground_break64/diagonal_0:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/diagonal_0
+  dogbackpacks:ground_break64/cardinal_1:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/cardinal_1
+  dogbackpacks:ground_break64/diagonal_1:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/diagonal_1
+  dogbackpacks:ground_break64/cardinal_2:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/cardinal_2
+  dogbackpacks:ground_break64/diagonal_2:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/diagonal_2
+  dogbackpacks:ground_break64/cardinal_3:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/cardinal_3
+  dogbackpacks:ground_break64/diagonal_3:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/diagonal_3
+  dogbackpacks:ground_break64/cardinal_4:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/cardinal_4
+  dogbackpacks:ground_break64/diagonal_4:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/diagonal_4
+  dogbackpacks:ground_break64/cardinal_5:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/cardinal_5
+  dogbackpacks:ground_break64/diagonal_5:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/diagonal_5
+  dogbackpacks:ground_break64/cardinal_6:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/cardinal_6
+  dogbackpacks:ground_break64/diagonal_6:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/diagonal_6
+  dogbackpacks:ground_break64/cardinal_7:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/cardinal_7
+  dogbackpacks:ground_break64/diagonal_7:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/diagonal_7
+  dogbackpacks:ground_break64/cardinal_8:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/cardinal_8
+  dogbackpacks:ground_break64/diagonal_8:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/diagonal_8
+  dogbackpacks:ground_break64/cardinal_9:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/cardinal_9
+  dogbackpacks:ground_break64/diagonal_9:
+    material: minecraft:paper
+    model: dogbackpacks:item/ground_break64/diagonal_9
+

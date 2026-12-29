@@ -1,0 +1,306 @@
+# Offline candidate for .65 place/rejoin. Do not enable before matched JAR/Java/Geyser pair and live ID validation.
+blocks:
+  dogbackpacks:placed_cracks66_0:
+    loot:
+      pools: []
+    settings:
+      hardness: 1.0
+      resistance: 2.0
+      push_reaction: block
+      is_suffocating: false
+      is_redstone_conductor: false
+      can_occlude: false
+      is_view_blocking: false
+      light_dampening: 0
+      destroy_stages:
+        position: 0.5,0.5,0.5
+        translation: 0,0,0
+        scale: 1,1,1
+        display_transform: none
+        billboard: fixed
+        rotation: '0,0.00000000,0,1.00000000'
+        items:
+          - dogbackpacks:ground_break64/cardinal_0
+          - dogbackpacks:ground_break64/cardinal_1
+          - dogbackpacks:ground_break64/cardinal_2
+          - dogbackpacks:ground_break64/cardinal_3
+          - dogbackpacks:ground_break64/cardinal_4
+          - dogbackpacks:ground_break64/cardinal_5
+          - dogbackpacks:ground_break64/cardinal_6
+          - dogbackpacks:ground_break64/cardinal_7
+          - dogbackpacks:ground_break64/cardinal_8
+          - dogbackpacks:ground_break64/cardinal_9
+    states:
+      id: 2917
+      appearances:
+        shared_native:
+          state: 'minecraft:glow_lichen[down=false,east=false,north=false,south=false,up=false,waterlogged=false,west=false]'
+          model: { path: dogbackpacks:block/ground_cracks66_blank }
+      variants:
+        default: { appearance: shared_native }
+  dogbackpacks:placed_cracks66_1:
+    loot:
+      pools: []
+    settings:
+      hardness: 1.0
+      resistance: 2.0
+      push_reaction: block
+      is_suffocating: false
+      is_redstone_conductor: false
+      can_occlude: false
+      is_view_blocking: false
+      light_dampening: 0
+      destroy_stages:
+        position: 0.5,0.5,0.5
+        translation: 0,0,0
+        scale: 1,1,1
+        display_transform: none
+        billboard: fixed
+        rotation: '0,-0.70710678,0,0.70710678'
+        items:
+          - dogbackpacks:ground_break64/cardinal_0
+          - dogbackpacks:ground_break64/cardinal_1
+          - dogbackpacks:ground_break64/cardinal_2
+          - dogbackpacks:ground_break64/cardinal_3
+          - dogbackpacks:ground_break64/cardinal_4
+          - dogbackpacks:ground_break64/cardinal_5
+          - dogbackpacks:ground_break64/cardinal_6
+          - dogbackpacks:ground_break64/cardinal_7
+          - dogbackpacks:ground_break64/cardinal_8
+          - dogbackpacks:ground_break64/cardinal_9
+    states:
+      id: 2918
+      appearances:
+        shared_native:
+          state: 'minecraft:glow_lichen[down=false,east=false,north=false,south=false,up=false,waterlogged=false,west=false]'
+          model: { path: dogbackpacks:block/ground_cracks66_blank }
+      variants:
+        default: { appearance: shared_native }
+  dogbackpacks:placed_cracks66_2:
+    loot:
+      pools: []
+    settings:
+      hardness: 1.0
+      resistance: 2.0
+      push_reaction: block
+      is_suffocating: false
+      is_redstone_conductor: false
+      can_occlude: false
+      is_view_blocking: false
+      light_dampening: 0
+      destroy_stages:
+        position: 0.5,0.5,0.5
+        translation: 0,0,0
+        scale: 1,1,1
+        display_transform: none
+        billboard: fixed
+        rotation: '0,-1.00000000,0,0.00000000'
+        items:
+          - dogbackpacks:ground_break64/cardinal_0
+          - dogbackpacks:ground_break64/cardinal_1
+          - dogbackpacks:ground_break64/cardinal_2
+          - dogbackpacks:ground_break64/cardinal_3
+          - dogbackpacks:ground_break64/cardinal_4
+          - dogbackpacks:ground_break64/cardinal_5
+          - dogbackpacks:ground_break64/cardinal_6
+          - dogbackpacks:ground_break64/cardinal_7
+          - dogbackpacks:ground_break64/cardinal_8
+          - dogbackpacks:ground_break64/cardinal_9
+    states:
+      id: 2919
+      appearances:
+        shared_native:
+          state: 'minecraft:glow_lichen[down=false,east=false,north=false,south=false,up=false,waterlogged=false,west=false]'
+          model: { path: dogbackpacks:block/ground_cracks66_blank }
+      variants:
+        default: { appearance: shared_native }
+  dogbackpacks:placed_cracks66_3:
+    loot:
+      pools: []
+    settings:
+      hardness: 1.0
+      resistance: 2.0
+      push_reaction: block
+      is_suffocating: false
+      is_redstone_conductor: false
+      can_occlude: false
+      is_view_blocking: false
+      light_dampening: 0
+      destroy_stages:
+        position: 0.5,0.5,0.5
+        translation: 0,0,0
+        scale: 1,1,1
+        display_transform: none
+        billboard: fixed
+        rotation: '0,-0.70710678,0,-0.70710678'
+        items:
+          - dogbackpacks:ground_break64/cardinal_0
+          - dogbackpacks:ground_break64/cardinal_1
+          - dogbackpacks:ground_break64/cardinal_2
+          - dogbackpacks:ground_break64/cardinal_3
+          - dogbackpacks:ground_break64/cardinal_4
+          - dogbackpacks:ground_break64/cardinal_5
+          - dogbackpacks:ground_break64/cardinal_6
+          - dogbackpacks:ground_break64/cardinal_7
+          - dogbackpacks:ground_break64/cardinal_8
+          - dogbackpacks:ground_break64/cardinal_9
+    states:
+      id: 2920
+      appearances:
+        shared_native:
+          state: 'minecraft:glow_lichen[down=false,east=false,north=false,south=false,up=false,waterlogged=false,west=false]'
+          model: { path: dogbackpacks:block/ground_cracks66_blank }
+      variants:
+        default: { appearance: shared_native }
+  dogbackpacks:placed_cracks66_4:
+    loot:
+      pools: []
+    settings:
+      hardness: 1.0
+      resistance: 2.0
+      push_reaction: block
+      is_suffocating: false
+      is_redstone_conductor: false
+      can_occlude: false
+      is_view_blocking: false
+      light_dampening: 0
+      destroy_stages:
+        position: 0.5,0.5,0.5
+        translation: 0,0,0
+        scale: 1,1,1
+        display_transform: none
+        billboard: fixed
+        rotation: '0,0.00000000,0,1.00000000'
+        items:
+          - dogbackpacks:ground_break64/diagonal_0
+          - dogbackpacks:ground_break64/diagonal_1
+          - dogbackpacks:ground_break64/diagonal_2
+          - dogbackpacks:ground_break64/diagonal_3
+          - dogbackpacks:ground_break64/diagonal_4
+          - dogbackpacks:ground_break64/diagonal_5
+          - dogbackpacks:ground_break64/diagonal_6
+          - dogbackpacks:ground_break64/diagonal_7
+          - dogbackpacks:ground_break64/diagonal_8
+          - dogbackpacks:ground_break64/diagonal_9
+    states:
+      id: 2921
+      appearances:
+        shared_native:
+          state: 'minecraft:glow_lichen[down=false,east=false,north=false,south=false,up=false,waterlogged=false,west=false]'
+          model: { path: dogbackpacks:block/ground_cracks66_blank }
+      variants:
+        default: { appearance: shared_native }
+  dogbackpacks:placed_cracks66_5:
+    loot:
+      pools: []
+    settings:
+      hardness: 1.0
+      resistance: 2.0
+      push_reaction: block
+      is_suffocating: false
+      is_redstone_conductor: false
+      can_occlude: false
+      is_view_blocking: false
+      light_dampening: 0
+      destroy_stages:
+        position: 0.5,0.5,0.5
+        translation: 0,0,0
+        scale: 1,1,1
+        display_transform: none
+        billboard: fixed
+        rotation: '0,-0.70710678,0,0.70710678'
+        items:
+          - dogbackpacks:ground_break64/diagonal_0
+          - dogbackpacks:ground_break64/diagonal_1
+          - dogbackpacks:ground_break64/diagonal_2
+          - dogbackpacks:ground_break64/diagonal_3
+          - dogbackpacks:ground_break64/diagonal_4
+          - dogbackpacks:ground_break64/diagonal_5
+          - dogbackpacks:ground_break64/diagonal_6
+          - dogbackpacks:ground_break64/diagonal_7
+          - dogbackpacks:ground_break64/diagonal_8
+          - dogbackpacks:ground_break64/diagonal_9
+    states:
+      id: 2922
+      appearances:
+        shared_native:
+          state: 'minecraft:glow_lichen[down=false,east=false,north=false,south=false,up=false,waterlogged=false,west=false]'
+          model: { path: dogbackpacks:block/ground_cracks66_blank }
+      variants:
+        default: { appearance: shared_native }
+  dogbackpacks:placed_cracks66_6:
+    loot:
+      pools: []
+    settings:
+      hardness: 1.0
+      resistance: 2.0
+      push_reaction: block
+      is_suffocating: false
+      is_redstone_conductor: false
+      can_occlude: false
+      is_view_blocking: false
+      light_dampening: 0
+      destroy_stages:
+        position: 0.5,0.5,0.5
+        translation: 0,0,0
+        scale: 1,1,1
+        display_transform: none
+        billboard: fixed
+        rotation: '0,-1.00000000,0,0.00000000'
+        items:
+          - dogbackpacks:ground_break64/diagonal_0
+          - dogbackpacks:ground_break64/diagonal_1
+          - dogbackpacks:ground_break64/diagonal_2
+          - dogbackpacks:ground_break64/diagonal_3
+          - dogbackpacks:ground_break64/diagonal_4
+          - dogbackpacks:ground_break64/diagonal_5
+          - dogbackpacks:ground_break64/diagonal_6
+          - dogbackpacks:ground_break64/diagonal_7
+          - dogbackpacks:ground_break64/diagonal_8
+          - dogbackpacks:ground_break64/diagonal_9
+    states:
+      id: 2923
+      appearances:
+        shared_native:
+          state: 'minecraft:glow_lichen[down=false,east=false,north=false,south=false,up=false,waterlogged=false,west=false]'
+          model: { path: dogbackpacks:block/ground_cracks66_blank }
+      variants:
+        default: { appearance: shared_native }
+  dogbackpacks:placed_cracks66_7:
+    loot:
+      pools: []
+    settings:
+      hardness: 1.0
+      resistance: 2.0
+      push_reaction: block
+      is_suffocating: false
+      is_redstone_conductor: false
+      can_occlude: false
+      is_view_blocking: false
+      light_dampening: 0
+      destroy_stages:
+        position: 0.5,0.5,0.5
+        translation: 0,0,0
+        scale: 1,1,1
+        display_transform: none
+        billboard: fixed
+        rotation: '0,-0.70710678,0,-0.70710678'
+        items:
+          - dogbackpacks:ground_break64/diagonal_0
+          - dogbackpacks:ground_break64/diagonal_1
+          - dogbackpacks:ground_break64/diagonal_2
+          - dogbackpacks:ground_break64/diagonal_3
+          - dogbackpacks:ground_break64/diagonal_4
+          - dogbackpacks:ground_break64/diagonal_5
+          - dogbackpacks:ground_break64/diagonal_6
+          - dogbackpacks:ground_break64/diagonal_7
+          - dogbackpacks:ground_break64/diagonal_8
+          - dogbackpacks:ground_break64/diagonal_9
+    states:
+      id: 2924
+      appearances:
+        shared_native:
+          state: 'minecraft:glow_lichen[down=false,east=false,north=false,south=false,up=false,waterlogged=false,west=false]'
+          model: { path: dogbackpacks:block/ground_cracks66_blank }
+      variants:
+        default: { appearance: shared_native }
