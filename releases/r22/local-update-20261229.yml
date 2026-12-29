@@ -1,0 +1,28 @@
+# Versions and explicitly changed settings from the 2026-12-29 local update.
+# Official upstream binaries are identified here, not redistributed.
+release: 2026-12-29-local
+backpacks:
+  version: "1.0-r22"
+  release_commit: 3276052a4d6a67dfd6f9f620338adce31ed59f9f
+dependencies:
+  geyser_spigot:
+    version: "2.13.0-b1358"
+    sha256: 464c357ef558d2ce888eccbd999bececede5089e9c6126eb51d51379a4aa18187a
+  craftengine:
+    version: "26.12.2"
+    sha256: cfe90c308173270a21868a00f09522b66a0351045e0e63edd864b80911a393cc
+  craftengine_geyser_extension:
+    version: "26.12.2"
+    sha256: b3b2764d538a46ae24914bd476903626bcf697427a993c0383e343e3df74f0bd
+  litesignin:
+    version: "1.9.1.0"
+    sha256: 9226961af3a16af8a2faa38629946ec3dce534b45d5759bb9f211556c3824e49
+    config_overlay:
+      Updater: false
+  cmilib:
+    version: "1.6.1.6"
+    sha256: 2d052a075d7d432cebcf80d9969a546f4418cf94d8b1a9e652cccebc0d84fefb
+  cmi: unchanged
+resource_pack:
+  java_combines: [DogBackpacks, FarmersDelight]
+  halo_pack: unchanged_separate
