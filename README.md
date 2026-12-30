@@ -1,24 +1,30 @@
-# DogBackpacks 1.0
+# DogBackpacks
 
-精妙背包是面向 Paper 26.3 的背包插件，提供六档容量、合成和锻造、胸位穿戴、融合胸甲、地面背包和模块。基岩端通过 Geyser 与 CraftEngine 互通；打印机使用可选 Fabric 客户端伴侣，不是 Paper 插件。
+面向 Paper 生存服务器的精妙背包插件，使用 Java 插件实现背包玩法，并通过 Geyser 和 CraftEngine 支持基岩版玩家。
 
-## 源码目录
+## 功能
 
-| 目录 | 内容 |
+- 六个背包等级（皮革、铜、铁、金、钻石、下界合金），容量 27–81 格。
+- 合成升级、染色、重命名、胸甲位穿戴、胸甲融合与拆分。
+- 地面放置、挖掘回收、漏斗存取、范围拾取、物品整理及随身唱片。
+- Java / 基岩交互与模型适配，可选 Fabric 打印机兼容客户端。
+- 对接领地、战域和跨世界库存规则，保留库存事务与数据完整性检查。
+
+## 技术架构
+
+| 组件 | 实现 |
 | --- | --- |
-| [src/paper](src/paper) | Paper 服务端可维护源码、数据布局迁移和逐版恢复档案 |
-| [src/bedrock](src/bedrock) 与 [src/bedrock-extensions](src/bedrock-extensions) | Geyser 适配、穿戴与配方预览；[新版 Release149](src/bedrock/release149/README.md) 基于上游 b1352/9cab184 |
-| [src/printer](src/printer) | 打印机客户端、服务端入口和兼容构建 |
-| [src/assets](src/assets) | Java 和基岩的可编辑资源、CraftEngine 注册定义及各自许可 |
-| [src/test](src/test)、[tools](tools) | 回归用例、增量构建和校验工具 |
+| Paper 服务端 | Java 25、Paper API、原生物品与库存交互；[服务端源码](src/paper) |
+| 基岩适配 | [Geyser 扩展](src/bedrock)、[桥接代码](src/bedrock-extensions)、CraftEngine 物品与模型映射 |
+| 打印机兼容 | [可选 Fabric 客户端及服务端接口](src/printer) |
+| 资源与测试 | [可编辑资源](src/assets)、[回归测试](src/test)、[构建工具](tools) |
 
-## 构建边界
+## 版本与构建
 
-- 这是**源码交付，不是一个可从空目录独立重建全部运行 JAR 的发行包**。Paper 1.0 的严格数据目录版本是对已验证 A725 二进制基线的增量构建；部分早期源码只在恢复目录，不能整体混编。A725 本体和非公开运行依赖不在 Git 里。
-- Paper 增量需要 JDK 25、ASM 和精确的 A725 输入，见 [数据迁移及回滚](docs/PAPER-DATA-LAYOUT.md) 与 [Build-PaperDataLayout142.ps1](tools/Build-PaperDataLayout142.ps1)。b1352 源码按配套章节逐项说明前置依赖；不要用旧版 Geyser、CE 映射或扩展随意拼装。
-- 基岩客户端不会手动选多个包：服务端采用一个 Common 包，加由 CE 按实际协议和物品映射生成的 Pocket UI 包。Java 资源仍单独发送；不要把任一测试服缓存当成正式发布物。
-- 1.0 / b1352 已做离线及服务器侧启动校验，不能据此宣称所有设备或真实打印通过。桌面和 Android 的普通背包是重点公测范围；安卓融合、其他协议和旁观视角不算验收通过。详见 [公测说明](docs/PUBLIC-TEST.md)。
+当前维护版本为 1.0 r22。已验证配套：Paper 26.3 build 273 / JDK 25、Geyser build 1358、CraftEngine 26.12.2。
 
-仓库不含运行 JAR、正式服配置、资源直链、玩家数据、世界、WAL、密钥、回滚备份或生产完整资源包。纸面/桥接的第三方许可按相应目录保留；历史背包美术授权见 [资源说明](src/assets/bedrock/craftengine/NOTICE.txt)。
+最新兼容性修订通过实际插件 API 和提供者身份验证代替固定版本与类摘要绑定，保留真实权限、库存和资源签名验证。详见 [增量构建与校验](tools/r22-provider-compat/README.md)。
+
+本仓库目前包含可维护源码、历史恢复档案和可复现增量补丁，并非可从空目录独立构建全部运行 JAR 的工程。安装时应使用成套发布文件，不能混用不同版本的 Geyser 扩展、CraftEngine 数据和资源包。第三方资产授权见[说明](src/assets/bedrock/craftengine/NOTICE.txt)。
 
 维护者：enderLuoxh
