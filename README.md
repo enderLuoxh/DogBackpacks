@@ -36,3 +36,7 @@
 | [src/assets](src/assets) / [src/test](src/test) / [tools](tools) | 资源、测试、构建工具 |
 
 第三方资源署名见 [NOTICE](src/assets/bedrock/craftengine/NOTICE.txt)。
+
+## 开源协议
+
+开发者：enderLuoxh。自有原创代码使用 [MIT](LICENSE)，第三方素材与代码保留原授权，见 [NOTICE](NOTICE.md)。
